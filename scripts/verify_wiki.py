@@ -16,7 +16,10 @@ WIKI = ROOT / "WIKI"
 TIERS = {"Domain", "Topic", "Concept"}
 # 태그 사전 — CLAUDE.md의 목록과 같은 커밋에서만 함께 수정한다.
 TAG_VOCAB = {"아이디어", "기능", "기술스택", "데이터", "사용자", "리스크", "강남구", "AI에이전트", "운영"}
-REQUIRED = ["제목", "계층", "태그", "근거", "생성", "갱신"]
+# 페이지 수명주기 — 합의됨(merge 내용 그대로) / 검토중(에이전트 제안 섞임) /
+# 모순(상충 입장 공존) / 폐기(대체됐지만 이력용으로 보존)
+STATUS_VOCAB = {"합의됨", "검토중", "모순", "폐기"}
+REQUIRED = ["제목", "계층", "상태", "태그", "근거", "생성", "갱신"]
 DATE_PAT = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 ASSET_EXT = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".pdf", ".webp"}
 
@@ -125,6 +128,9 @@ def main():
         tier = nfc(fm_scalar(fm_text, "계층") or "")
         if tier and tier != folder:
             errors.append(f"{rel}: 계층 '{tier}' ≠ 폴더 '{folder}'")
+        status = nfc(fm_scalar(fm_text, "상태") or "")
+        if status and status not in STATUS_VOCAB:
+            errors.append(f"{rel}: 상태 '{status}' — 허용값은 {sorted(STATUS_VOCAB)}")
         for t in fm_list(fm_text, "태그") or []:
             if t not in TAG_VOCAB:
                 errors.append(
@@ -171,6 +177,17 @@ def main():
                 errors.append(f"WIKI/Index.md: [[{nfc(p.stem)}]] 누락 — 모든 도메인·주제는 색인에 나열")
     else:
         errors.append("WIKI/Index.md 가 없음 — 위키의 진입점이 사라짐")
+
+    # hot.md — 빌드마다 새로 쓰는 최근 맥락 캐시. 페이지가 생긴 뒤에는 반드시 존재.
+    # 링크 깨짐만 검사하고 인바운드로는 세지 않는다 — hot.md에 언급됐다고
+    # 위키에 통합된 것은 아니기 때문(고아 검사를 통과시키면 안 됨).
+    hot_path = WIKI / "_meta" / "hot.md"
+    if tier_pages and not hot_path.exists():
+        errors.append("WIKI/_meta/hot.md 가 없음 — 빌드가 최근 맥락 캐시를 갱신해야 함")
+    if hot_path.exists():
+        for target in links_in(hot_path.read_text(encoding="utf-8")):
+            if target not in link_targets:
+                errors.append(f"WIKI/_meta/hot.md: 깨진 링크 [[{target}]]")
 
     if errors:
         print("== Ingestion Lint 실패 ==")
