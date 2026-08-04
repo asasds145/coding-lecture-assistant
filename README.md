@@ -41,3 +41,5 @@
 - main = 합의된 것. 개인 아이디어는 개인 브랜치.
 - Source 문서 맨 위 frontmatter(제목/작성자/종류/날짜)를 채운다 — 린트가 검사한다.
 - 위키에 궁금한 게 있으면 `/wiki-ask 질문` — 위키에 적힌 것만 근거로 답한다.
+- `AGENTS.md`는 `CLAUDE.md`의 사본이다(Codex 등 다른 에이전트가 읽는 이름).
+  규칙은 `CLAUDE.md`에서만 고치고 `cp CLAUDE.md AGENTS.md` 로 사본을 맞춘다 — 린트가 검사한다.

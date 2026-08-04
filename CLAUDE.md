@@ -8,6 +8,23 @@
 수 있는 것은 전부 `scripts/`의 린트가 최종 판정한다. 문서와 스크립트가 다르면
 스크립트가 맞고, 같은 커밋에서 문서를 고친다.
 
+## 이 파일과 AGENTS.md
+
+`AGENTS.md`는 이 파일의 사본이다 — 내용이 바이트 단위로 같다. Claude Code는
+`CLAUDE.md`를, Codex 등 다른 에이전트는 `AGENTS.md`를 읽기 때문에, 어느 도구로
+작업하든 같은 계약을 받게 하려고 같은 문서를 두 이름으로 둔다.
+
+**원본은 `CLAUDE.md` 하나다.** 규칙을 고칠 때는 `CLAUDE.md`만 고치고, 같은
+커밋에서 사본을 갱신한다:
+
+```sh
+cp CLAUDE.md AGENTS.md
+```
+
+한쪽만 고치면 에이전트마다 다른 규칙을 따르게 되는데, 이건 아무 에러도 없이
+조용히 갈라져서 사람 눈에는 안 보인다 → `python3 scripts/check_agents_sync.py`
+가 두 파일이 다르면 빌드를 실패시킨다.
+
 ## 세 계층과 쓰기 권한
 
 | 계층 | 경로 | 쓰는 주체 | 내용 |
@@ -29,7 +46,7 @@
 
 `/wiki-build` 가 실행한다. 단계:
 
-1. **Source Lint** — `python3 scripts/lint_source.py`. 실패하면 빌드 중단, 사람이 수정.
+1. **Source Lint** — `python3 scripts/lint_source.py` 와 `python3 scripts/check_agents_sync.py`. 실패하면 빌드 중단, 사람이 수정.
 2. **Source Ingest** — 마지막 처리 커밋(`WIKI/_meta/state.json`) 이후의 Source/ 변경분만 위키에 반영.
 3. **Ingestion Lint** — `python3 scripts/verify_wiki.py`. 실패하면 에이전트가 자기 출력을 고친다(최대 3회).
 4. 빌드 로그(`WIKI/_meta/build-logs/`)와 최근 맥락 캐시(`WIKI/_meta/hot.md`) 작성 후 `위키:` 커밋. hot.md는 누적이 아니라 매 빌드 새로 쓰는 현재 상태 스냅샷이다 — 위키 전체를 읽기 전에 이 파일부터 읽는다.

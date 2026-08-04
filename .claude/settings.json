@@ -3,6 +3,7 @@
     "allow": [
       "Bash(python3 scripts/lint_source.py)",
       "Bash(python3 scripts/verify_wiki.py)",
+      "Bash(python3 scripts/check_agents_sync.py)",
       "Bash(git status:*)",
       "Bash(git log:*)",
       "Bash(git diff:*)",
