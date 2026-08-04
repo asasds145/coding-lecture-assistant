@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# Obsidian 머신별 UI 상태 (공유해도 되는 설정은 커밋 가능)
+.obsidian/workspace*.json
+.obsidian/cache
+
+# Python
+__pycache__/
+*.pyc
+
+# 비밀 정보 — 절대 커밋 금지
+.env
+.env.*
+*.pem
+*.key

@@ -1,0 +1,3 @@
+#!/bin/sh
+# merge(git pull 포함) 직후 위키 빌드 필요 여부를 확인한다.
+exec "$(dirname "$0")/run-wiki-build.sh"

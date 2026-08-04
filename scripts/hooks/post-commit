@@ -1,0 +1,4 @@
+#!/bin/sh
+# main에 직접 커밋한 직후 위키 빌드 필요 여부를 확인한다.
+# 위키 자신의 커밋 뒤에는 Source/ 변경분이 없으므로 조용히 통과된다(무한루프 없음).
+exec "$(dirname "$0")/run-wiki-build.sh"
