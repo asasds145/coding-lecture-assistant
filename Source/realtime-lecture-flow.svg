@@ -1,0 +1,180 @@
+<svg viewBox="0 0 1440 920" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      text { font-family: 'Noto Sans CJK KR', 'DejaVu Sans', sans-serif; }
+      .mono { font-family: 'Noto Sans Mono CJK KR', 'DejaVu Sans Mono', monospace; }
+    </style>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+    </pattern>
+    <marker id="arrow-cyan" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#22d3ee"/>
+    </marker>
+    <marker id="arrow-emerald" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#34d399"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#fbbf24"/>
+    </marker>
+    <marker id="arrow-violet" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#a78bfa"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#fb923c"/>
+    </marker>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1440" height="920" fill="#0f172a"/>
+  <rect width="1440" height="920" fill="url(#grid)"/>
+
+  <text x="34" y="42" fill="#f8fafc" font-size="22" font-weight="700">실시간 코딩 강의 전달 흐름</text>
+  <text x="34" y="68" fill="#94a3b8" font-size="11">서버는 공통 수업 원본을 방송하고, 각 학생의 개인 LLM API가 맞춤 설명을 생성</text>
+
+  <!-- Region boundaries -->
+  <rect x="30" y="108" width="280" height="600" rx="14" fill="rgba(8,51,68,0.10)" stroke="#22d3ee" stroke-width="1.2" stroke-dasharray="8,5"/>
+  <text x="48" y="132" fill="#22d3ee" font-size="11" font-weight="700">① 선생님 컴퓨터</text>
+
+  <rect x="355" y="108" width="650" height="600" rx="14" fill="rgba(6,78,59,0.08)" stroke="#34d399" stroke-width="1.2" stroke-dasharray="8,5"/>
+  <text x="373" y="132" fill="#34d399" font-size="11" font-weight="700">② 우리 수업 서버</text>
+
+  <rect x="1050" y="108" width="360" height="205" rx="14" fill="rgba(120,53,15,0.10)" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="8,5"/>
+  <text x="1068" y="132" fill="#fbbf24" font-size="11" font-weight="700">③ 음성 인식 서비스</text>
+
+  <rect x="1050" y="350" width="360" height="358" rx="14" fill="rgba(8,51,68,0.10)" stroke="#60a5fa" stroke-width="1.2" stroke-dasharray="8,5"/>
+  <text x="1068" y="374" fill="#60a5fa" font-size="11" font-weight="700">④ 학생별 개인화 영역</text>
+
+  <!-- Connections first -->
+  <path d="M 270 215 L 400 215" fill="none" stroke="#22d3ee" stroke-width="2.2" marker-end="url(#arrow-cyan)"/>
+  <text x="335" y="199" fill="#67e8f9" font-size="8" font-weight="600" text-anchor="middle">WebSocket · 오디오</text>
+
+  <path d="M 270 395 L 400 395" fill="none" stroke="#22d3ee" stroke-width="2.2" marker-end="url(#arrow-cyan)"/>
+  <text x="335" y="379" fill="#67e8f9" font-size="8" font-weight="600" text-anchor="middle">POST / WebSocket</text>
+
+  <path d="M 590 215 L 1085 215" fill="none" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#arrow-amber)"/>
+  <text x="830" y="199" fill="#fcd34d" font-size="8" font-weight="600" text-anchor="middle">Deepgram WebSocket · API 키는 서버에만 보관</text>
+
+  <path d="M 1185 273 L 1185 288 L 770 288 L 770 318" fill="none" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrow-emerald)"/>
+  <text x="975" y="280" fill="#6ee7b7" font-size="8" font-weight="600" text-anchor="middle">임시/확정 자막 + 단어별 시간</text>
+
+  <path d="M 590 395 L 652 395" fill="none" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrow-emerald)"/>
+  <text x="621" y="379" fill="#6ee7b7" font-size="8" font-weight="600" text-anchor="middle">코드 이벤트</text>
+
+  <path d="M 765 428 L 765 520" fill="none" stroke="#a78bfa" stroke-width="2.2" marker-end="url(#arrow-violet)"/>
+  <text x="781" y="477" fill="#c4b5fd" font-size="8" font-weight="600">연결된 수업 이벤트</text>
+
+  <path d="M 650 573 L 585 573" fill="none" stroke="#a78bfa" stroke-width="2.2" marker-end="url(#arrow-violet)"/>
+  <path d="M 882 573 L 1018 573 L 1018 455 L 1090 455" fill="none" stroke="#60a5fa" stroke-width="3" marker-end="url(#arrow-cyan)" filter="url(#glow)"/>
+  <text x="958" y="555" fill="#93c5fd" font-size="9" font-weight="700" text-anchor="middle">SSE · 공통 원본</text>
+
+  <path d="M 1185 510 L 1185 570" fill="none" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#arrow-amber)"/>
+  <text x="1090" y="545" fill="#fcd34d" font-size="8" font-weight="600">발화 + 코드 + 학생 설정</text>
+
+  <path d="M 1260 570 L 1260 540 L 1320 540 L 1320 510" fill="none" stroke="#a78bfa" stroke-width="2.2" marker-end="url(#arrow-violet)"/>
+  <text x="1290" y="559" fill="#c4b5fd" font-size="8" font-weight="600" text-anchor="middle">개인 설명</text>
+
+  <!-- Opaque masks and teacher components -->
+  <rect x="70" y="170" width="200" height="90" rx="9" fill="#0f172a"/>
+  <rect x="70" y="170" width="200" height="90" rx="9" fill="rgba(8,51,68,0.42)" stroke="#22d3ee" stroke-width="1.6"/>
+  <circle cx="100" cy="204" r="13" fill="none" stroke="#67e8f9" stroke-width="2"/>
+  <path d="M 94 204 L 94 214 Q 100 222 106 214 L 106 204 M 88 214 Q 100 230 112 214 M 100 229 L 100 237" fill="none" stroke="#67e8f9" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="183" y="203" fill="#f8fafc" font-size="13" font-weight="700" text-anchor="middle">선생님 마이크</text>
+  <text x="183" y="224" fill="#94a3b8" font-size="9" text-anchor="middle">한국어 + 코드 용어 음성</text>
+  <text x="183" y="241" fill="#67e8f9" font-size="8" text-anchor="middle">연속 오디오 조각</text>
+
+  <rect x="70" y="340" width="200" height="110" rx="9" fill="#0f172a"/>
+  <rect x="70" y="340" width="200" height="110" rx="9" fill="rgba(8,51,68,0.42)" stroke="#22d3ee" stroke-width="1.6"/>
+  <rect x="90" y="363" width="43" height="35" rx="3" fill="none" stroke="#67e8f9" stroke-width="1.5"/>
+  <path d="M 99 376 L 105 381 L 99 386 M 111 386 L 123 386" fill="none" stroke="#67e8f9" stroke-width="1.4"/>
+  <text x="190" y="370" fill="#f8fafc" font-size="13" font-weight="700" text-anchor="middle">VS Code</text>
+  <text x="190" y="392" fill="#94a3b8" font-size="9" text-anchor="middle">Extension + Tree-sitter</text>
+  <text x="170" y="417" fill="#67e8f9" font-size="8" text-anchor="middle">변경 코드 · 커서 · 파일 · AST 단위</text>
+  <text x="170" y="434" fill="#64748b" font-size="8" text-anchor="middle">미완성 코드는 기다리고 완성 단위만 표시</text>
+
+  <rect x="70" y="535" width="200" height="95" rx="9" fill="#0f172a"/>
+  <rect x="70" y="535" width="200" height="95" rx="9" fill="rgba(30,41,59,0.62)" stroke="#94a3b8" stroke-width="1.3"/>
+  <text x="170" y="565" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">수업 세션 시계</text>
+  <text x="170" y="586" fill="#94a3b8" font-size="9" text-anchor="middle">sessionId · sequence · timestamp</text>
+  <text x="170" y="607" fill="#64748b" font-size="8" text-anchor="middle">음성과 코드에 같은 시간 기준 부여</text>
+
+  <!-- Server components -->
+  <rect x="400" y="170" width="190" height="90" rx="9" fill="#0f172a"/>
+  <rect x="400" y="170" width="190" height="90" rx="9" fill="rgba(6,78,59,0.42)" stroke="#34d399" stroke-width="1.6"/>
+  <text x="495" y="202" fill="#f8fafc" font-size="12" font-weight="700" text-anchor="middle">오디오 게이트웨이</text>
+  <text x="495" y="224" fill="#94a3b8" font-size="9" text-anchor="middle">마이크 스트림 중계</text>
+  <text x="495" y="242" fill="#6ee7b7" font-size="8" text-anchor="middle">Deepgram API 키 보호</text>
+
+  <rect x="400" y="345" width="190" height="100" rx="9" fill="#0f172a"/>
+  <rect x="400" y="345" width="190" height="100" rx="9" fill="rgba(6,78,59,0.42)" stroke="#34d399" stroke-width="1.6"/>
+  <text x="495" y="378" fill="#f8fafc" font-size="12" font-weight="700" text-anchor="middle">코드 이벤트 수신기</text>
+  <text x="495" y="400" fill="#94a3b8" font-size="9" text-anchor="middle">VS Code 변경 이벤트 검증</text>
+  <text x="495" y="420" fill="#6ee7b7" font-size="8" text-anchor="middle">중복 제거 · 순서 확인</text>
+
+  <rect x="652" y="318" width="228" height="110" rx="9" fill="#0f172a"/>
+  <rect x="652" y="318" width="228" height="110" rx="9" fill="rgba(6,78,59,0.48)" stroke="#34d399" stroke-width="2" filter="url(#glow)"/>
+  <text x="766" y="349" fill="#f8fafc" font-size="13" font-weight="700" text-anchor="middle">발화·코드 연결기</text>
+  <text x="766" y="372" fill="#a7f3d0" font-size="9" text-anchor="middle">같은 시간대의 발화와 AST 코드 단위 결합</text>
+  <text x="766" y="394" fill="#94a3b8" font-size="8" text-anchor="middle">예: “이 조건문은…” ↔ 방금 완성된 if 블록</text>
+  <text x="766" y="412" fill="#6ee7b7" font-size="8" text-anchor="middle">학생 개인 AI에 전달할 공통 입력 묶음 생성</text>
+
+  <!-- Event store cylinder -->
+  <g transform="translate(400,535)">
+    <rect x="0" y="10" width="185" height="62" fill="#0f172a"/>
+    <ellipse cx="92.5" cy="10" rx="92.5" ry="12" fill="#0f172a"/>
+    <ellipse cx="92.5" cy="72" rx="92.5" ry="12" fill="#0f172a"/>
+    <rect x="0" y="10" width="185" height="62" fill="rgba(76,29,149,0.42)"/>
+    <ellipse cx="92.5" cy="10" rx="92.5" ry="12" fill="rgba(76,29,149,0.42)" stroke="#a78bfa" stroke-width="1.5"/>
+    <ellipse cx="92.5" cy="72" rx="92.5" ry="12" fill="rgba(76,29,149,0.42)" stroke="#a78bfa" stroke-width="1.5"/>
+    <line x1="0" y1="10" x2="0" y2="72" stroke="#a78bfa" stroke-width="1.5"/>
+    <line x1="185" y1="10" x2="185" y2="72" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="92.5" y="39" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">수업 이벤트 저장소</text>
+    <text x="92.5" y="58" fill="#c4b5fd" font-size="8" text-anchor="middle">재접속 · 다시보기 · 순서 복원</text>
+  </g>
+
+  <rect x="650" y="520" width="232" height="106" rx="9" fill="#0f172a"/>
+  <rect x="650" y="520" width="232" height="106" rx="9" fill="rgba(251,146,60,0.28)" stroke="#fb923c" stroke-width="1.8"/>
+  <text x="766" y="551" fill="#f8fafc" font-size="12" font-weight="700" text-anchor="middle">SSE 방송기</text>
+  <text x="766" y="576" fill="#fed7aa" font-size="9" text-anchor="middle">서버 → 학생들에게 실시간 전송</text>
+  <text x="766" y="598" fill="#94a3b8" font-size="8" text-anchor="middle">자막 · 코드 · AST 의미 단위 · 재연결 이벤트</text>
+
+  <!-- AI services -->
+  <rect x="1085" y="170" width="250" height="103" rx="9" fill="#0f172a"/>
+  <rect x="1085" y="170" width="250" height="103" rx="9" fill="rgba(120,53,15,0.34)" stroke="#fbbf24" stroke-width="1.8"/>
+  <text x="1210" y="202" fill="#f8fafc" font-size="13" font-weight="700" text-anchor="middle">Deepgram Nova-3</text>
+  <text x="1210" y="225" fill="#fde68a" font-size="9" text-anchor="middle">실시간 한국어 음성 → 텍스트</text>
+  <text x="1210" y="246" fill="#94a3b8" font-size="8" text-anchor="middle">임시/확정 자막 · 시간 · 신뢰도 · 발화 종료</text>
+
+  <!-- Student components -->
+  <rect x="1090" y="400" width="280" height="110" rx="10" fill="#0f172a"/>
+  <rect x="1090" y="400" width="280" height="110" rx="10" fill="rgba(59,130,246,0.30)" stroke="#60a5fa" stroke-width="2" filter="url(#glow)"/>
+  <text x="1230" y="431" fill="#f8fafc" font-size="13" font-weight="700" text-anchor="middle">학생 웹 화면 × N</text>
+  <text x="1230" y="456" fill="#bfdbfe" font-size="9" text-anchor="middle">공통 자막 + 현재 코드 + AST 의미 단위</text>
+  <text x="1230" y="480" fill="#94a3b8" font-size="8" text-anchor="middle">SSE 자동 재연결 · 놓친 이벤트 다시 받기</text>
+  <text x="1230" y="497" fill="#60a5fa" font-size="8" font-weight="600" text-anchor="middle">학생 설정을 더해 개인 프롬프트 구성</text>
+
+  <rect x="1090" y="570" width="280" height="100" rx="10" fill="#0f172a"/>
+  <rect x="1090" y="570" width="280" height="100" rx="10" fill="rgba(76,29,149,0.40)" stroke="#a78bfa" stroke-width="1.8"/>
+  <text x="1230" y="601" fill="#f8fafc" font-size="13" font-weight="700" text-anchor="middle">학생 개인 LLM API</text>
+  <text x="1230" y="626" fill="#ddd6fe" font-size="9" text-anchor="middle">학생별 키 · 모델 · 설명 수준 사용</text>
+  <text x="1230" y="649" fill="#94a3b8" font-size="8" text-anchor="middle">서버는 설명을 만들거나 공통 답을 강제하지 않음</text>
+
+  <!-- Bottom summary -->
+  <rect x="30" y="745" width="1380" height="135" rx="12" fill="rgba(30,41,59,0.68)" stroke="#475569" stroke-width="1"/>
+  <text x="52" y="774" fill="#f8fafc" font-size="11" font-weight="700">한 문장으로 보면</text>
+  <text x="52" y="804" fill="#cbd5e1" font-size="10">Deepgram은 <tspan fill="#fbbf24" font-weight="700">음성을 시간 정보가 있는 텍스트로</tspan>, Tree-sitter는 <tspan fill="#22d3ee" font-weight="700">코드를 의미 단위로</tspan> 바꿉니다.</text>
+  <text x="52" y="830" fill="#cbd5e1" font-size="10">우리 서버가 둘을 연결해 <tspan fill="#60a5fa" font-weight="700">공통 원본을 SSE로 방송</tspan>하고, 학생별 LLM이 각자 맞춤 설명을 만듭니다.</text>
+
+  <line x1="920" y1="782" x2="965" y2="782" stroke="#22d3ee" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+  <text x="977" y="786" fill="#94a3b8" font-size="8">입력</text>
+  <line x1="1030" y1="782" x2="1075" y2="782" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <text x="1087" y="786" fill="#94a3b8" font-size="8">외부 처리</text>
+  <line x1="1170" y1="782" x2="1215" y2="782" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+  <text x="1227" y="786" fill="#94a3b8" font-size="8">SSE 전달</text>
+
+  <text x="920" y="828" fill="#fb7185" font-size="9" font-weight="700">중요</text>
+  <text x="965" y="828" fill="#cbd5e1" font-size="9">서버는 설명을 생성하지 않고 공통 수업 원본만 학생에게 전달</text>
+  <text x="920" y="852" fill="#64748b" font-size="8">개인화 설명은 각 학생이 자신의 LLM API로 생성</text>
+</svg>
