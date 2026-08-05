@@ -48,7 +48,9 @@ def parse_frontmatter(text):
 
 
 def repo_markdown_files():
-    skip = {".git", ".claude", ".obsidian"}
+    # 설치·빌드 산출물의 README/LICENSE는 저장소 문서 계약의 대상이 아니다.
+    # workspace 패키지가 생기면 중첩 node_modules도 생길 수 있으므로 parts로 거른다.
+    skip = {".git", ".claude", ".obsidian", "node_modules", "dist", "coverage"}
     return [p for p in ROOT.rglob("*.md") if not (skip & set(p.parts))]
 
 

@@ -1,0 +1,147 @@
+{
+  "name": "coding-lecture-instructor",
+  "displayName": "Coding Lecture Instructor",
+  "description": "Broadcast an instructor's VS Code workspace, Python output, and microphone audio to a separate classroom server.",
+  "version": "0.1.0",
+  "publisher": "coding-lecture",
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Education",
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./src/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "codingLecture.start",
+        "title": "Coding Lecture: Start Class",
+        "icon": "$(radio-tower)"
+      },
+      {
+        "command": "codingLecture.stop",
+        "title": "Coding Lecture: End Class",
+        "icon": "$(circle-slash)"
+      },
+      {
+        "command": "codingLecture.copyUrl",
+        "title": "Coding Lecture: Copy Student URL"
+      },
+      {
+        "command": "codingLecture.pin",
+        "title": "Coding Lecture: Pin Active File",
+        "icon": "$(pin)"
+      },
+      {
+        "command": "codingLecture.unpin",
+        "title": "Coding Lecture: Follow Active File",
+        "icon": "$(pinned)"
+      },
+      {
+        "command": "codingLecture.runPython",
+        "title": "Coding Lecture: Run Python File",
+        "icon": "$(play)"
+      },
+      {
+        "command": "codingLecture.stopRun",
+        "title": "Coding Lecture: Stop Python Run",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "codingLecture.captureMicrophone",
+        "title": "Coding Lecture: Capture Microphone",
+        "icon": "$(mic)"
+      },
+      {
+        "command": "codingLecture.microphoneTest",
+        "title": "Coding Lecture: Test Microphone (Local Only)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "codingLecture.runPython",
+          "when": "codingLecture.broadcasting && codingLecture.runnable",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codingLecture.pin",
+          "when": "codingLecture.broadcasting && !codingLecture.pinned",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codingLecture.unpin",
+          "when": "codingLecture.broadcasting && codingLecture.pinned",
+          "group": "navigation@2"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Coding Lecture Instructor",
+      "properties": {
+        "codingLecture.serverUrl": {
+          "type": "string",
+          "default": "ws://127.0.0.1:3000",
+          "description": "Classroom server origin. http(s) URLs are converted to ws(s); the instructor connects at /ws."
+        },
+        "codingLecture.sessionId": {
+          "type": "string",
+          "default": "classroom",
+          "description": "Session identifier shared with students."
+        },
+        "codingLecture.accessCode": {
+          "type": "string",
+          "default": "",
+          "description": "Optional lightweight classroom access code. This is not authentication."
+        },
+        "codingLecture.throttleMs": {
+          "type": "number",
+          "default": 60,
+          "minimum": 0,
+          "maximum": 5000,
+          "description": "Minimum delay in milliseconds between active-file snapshots."
+        },
+        "codingLecture.exposeAll": {
+          "type": "boolean",
+          "default": false,
+          "description": "Expose non-secret hidden and build entries. .env, .git, .venv, and node_modules remain blocked."
+        },
+        "codingLecture.pythonCommand": {
+          "type": "string",
+          "default": "",
+          "description": "Optional Python executable and arguments. Empty auto-detects the selected interpreter, a project virtual environment, then the platform default."
+        },
+        "codingLecture.keyterms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "useEffect",
+            "Tree-sitter"
+          ],
+          "description": "Code terms sent with audio.start for Deepgram Keyterm Prompting."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "tsc --noEmit --allowJs --checkJs --module commonjs --target es2022 --moduleResolution node src/*.js test/*.js",
+    "package": "node scripts/packageVsix.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "1.85.0",
+    "@vscode/vsce": "^3.6.2",
+    "typescript": "^5.9.2"
+  }
+}

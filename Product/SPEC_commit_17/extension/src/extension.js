@@ -1,0 +1,587 @@
+'use strict';
+
+const vscode = require('vscode');
+const path = require('path');
+const { ClassroomClient } = require('./classroomClient');
+const { buildViewerUrl, normalizeViewerUrl } = require('./protocol');
+const { RunManager } = require('./runManager');
+const { MicrophonePanel } = require('./microphonePanel');
+const {
+  buildTree,
+  parsePath,
+  safeResolve,
+  realPathWithin,
+  relIsExcluded,
+  languageIdForFile,
+  readForSnapshot,
+} = require('./workspaceFiles');
+const {
+  findVenvPython,
+  activatedEnv,
+  platformDefaultCommand,
+  venvRootToInterpreter,
+  tokenizeCommand,
+} = require('./pythonEnv');
+
+let client = null;
+let runManager = null;
+let microphonePanel = null;
+let statusItem = null;
+let pinItem = null;
+let outputChannel = null;
+let pinnedUri = null;
+let studentCount = 0;
+let readyViewerUrl = '';
+let throttleTimer = null;
+let treeTimer = null;
+let pendingSnapshot = false;
+let broadcastDisposables = [];
+let stopping = false;
+
+function activate(context) {
+  runManager = new RunManager(null);
+  microphonePanel = new MicrophonePanel(
+    () => client,
+    () => configuration().keyterms
+  );
+  outputChannel = vscode.window.createOutputChannel('Coding Lecture');
+  statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+  statusItem.command = 'codingLecture.toggle';
+  pinItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 99);
+  setIdleStatus();
+  statusItem.show();
+  setContext('broadcasting', false);
+  setContext('pinned', false);
+  setContext('runnable', false);
+
+  context.subscriptions.push(
+    statusItem,
+    pinItem,
+    outputChannel,
+    { dispose: () => runManager && runManager.dispose() },
+    { dispose: () => microphonePanel && microphonePanel.dispose() },
+    vscode.commands.registerCommand('codingLecture.start', start),
+    vscode.commands.registerCommand('codingLecture.stop', stop),
+    vscode.commands.registerCommand('codingLecture.toggle', () => client ? stop() : start()),
+    vscode.commands.registerCommand('codingLecture.copyUrl', copyStudentUrl),
+    vscode.commands.registerCommand('codingLecture.pin', pinActiveFile),
+    vscode.commands.registerCommand('codingLecture.unpin', () => unpin(false)),
+    vscode.commands.registerCommand('codingLecture.runPython', runPythonFile),
+    vscode.commands.registerCommand('codingLecture.stopRun', stopPythonRun),
+    vscode.commands.registerCommand('codingLecture.captureMicrophone', captureMicrophone),
+    vscode.commands.registerCommand('codingLecture.microphoneTest', testMicrophone),
+    vscode.window.onDidChangeActiveTextEditor(() => {
+      scheduleSnapshot();
+      updateRunnable();
+    }),
+    vscode.workspace.onDidChangeTextDocument((event) => {
+      if (event.document === currentDocument()) {
+        scheduleSnapshot();
+        updateRunnable();
+      }
+    }),
+    vscode.window.onDidChangeTextEditorSelection((event) => {
+      if (event.textEditor === vscode.window.activeTextEditor && event.textEditor.document === currentDocument()) {
+        scheduleSnapshot();
+      }
+    }),
+    vscode.workspace.onDidCloseTextDocument((document) => {
+      if (pinnedUri && document.uri.toString() === pinnedUri) unpin(true);
+    })
+  );
+}
+
+function deactivate() {
+  clearTimers();
+  stopWorkspaceWatch();
+  if (microphonePanel) microphonePanel.dispose();
+  if (runManager) runManager.dispose();
+  if (client) client.close();
+  client = null;
+}
+
+function configuration() {
+  const config = vscode.workspace.getConfiguration('codingLecture');
+  const configuredTerms = config.get('keyterms', ['useEffect', 'Tree-sitter']);
+  return {
+    serverUrl: String(config.get('serverUrl', 'ws://127.0.0.1:3000')).trim(),
+    sessionId: String(config.get('sessionId', 'classroom')).trim(),
+    accessCode: String(config.get('accessCode', '')),
+    throttleMs: Math.max(0, Math.min(5000, Number(config.get('throttleMs', 60)) || 0)),
+    exposeAll: !!config.get('exposeAll', false),
+    pythonCommand: String(config.get('pythonCommand', '') || '').trim(),
+    keyterms: Array.isArray(configuredTerms)
+      ? configuredTerms.filter((term) => typeof term === 'string' && term.trim()).map((term) => term.trim())
+      : [],
+  };
+}
+
+async function start() {
+  if (client) {
+    vscode.window.showInformationMessage('수업 방송이 이미 실행 중입니다.');
+    return;
+  }
+  const config = configuration();
+  let classroomClient;
+  try {
+    classroomClient = new ClassroomClient(config);
+    // Force URL validation before mutating extension state.
+    void classroomClient.url;
+  } catch (error) {
+    vscode.window.showErrorMessage(error && error.message ? error.message : String(error));
+    return;
+  }
+  client = classroomClient;
+  runManager.setClient(classroomClient);
+  studentCount = 0;
+  readyViewerUrl = '';
+  stopping = false;
+  bindClient(classroomClient);
+  startWorkspaceWatch();
+  setContext('broadcasting', true);
+  updateRunnable();
+  updatePinItem();
+  pinItem.show();
+  setConnectingStatus('connecting');
+  classroomClient.connect();
+
+  const url = currentViewerUrl();
+  const choice = await vscode.window.showInformationMessage(
+    `수업 연결을 시작했습니다. 학생 주소: ${url}`,
+    '주소 복사'
+  );
+  if (choice === '주소 복사') await vscode.env.clipboard.writeText(url);
+}
+
+async function stop() {
+  if (stopping) return;
+  const activeClient = client;
+  if (!activeClient) return;
+  stopping = true;
+  microphonePanel.stopCapture();
+  if (runManager.isRunning()) runManager.kill();
+  clearTimers();
+  stopWorkspaceWatch();
+  setConnectingStatus('ending');
+  try {
+    await activeClient.endSessionAndClose();
+  } finally {
+    activeClient.removeAllListeners();
+    if (client === activeClient) client = null;
+    runManager.setClient(null);
+    studentCount = 0;
+    readyViewerUrl = '';
+    pinnedUri = null;
+    setContext('broadcasting', false);
+    setContext('pinned', false);
+    setContext('runnable', false);
+    setIdleStatus();
+    pinItem.hide();
+    stopping = false;
+  }
+}
+
+function bindClient(classroomClient) {
+  classroomClient.on('connected', ({ reconnect }) => {
+    if (client !== classroomClient) return;
+    log(reconnect ? '수업 서버에 다시 연결되었습니다.' : '수업 서버에 연결되었습니다.');
+    setActiveStatus();
+    pushTree();
+    pushActiveSnapshot();
+  });
+  classroomClient.on('reconnecting', ({ attempt, delay }) => {
+    if (client !== classroomClient || stopping) return;
+    log(`연결 재시도 ${attempt}: ${delay}ms 후`);
+    setConnectingStatus('reconnecting');
+  });
+  classroomClient.on('disconnected', ({ intentional, code, reason }) => {
+    if (client !== classroomClient || intentional || stopping) return;
+    log(`수업 서버 연결 종료 (${code || 'unknown'}${reason ? `: ${reason}` : ''})`);
+    setConnectingStatus('reconnecting');
+  });
+  classroomClient.on('error', (error) => {
+    if (client !== classroomClient) return;
+    log(`WebSocket 오류: ${error && error.message ? error.message : error}`);
+  });
+  classroomClient.on('session.ready', (message) => {
+    if (client !== classroomClient) return;
+    const config = configuration();
+    readyViewerUrl = normalizeViewerUrl(
+      message.viewerUrl,
+      config.serverUrl,
+      config.sessionId,
+      config.accessCode
+    );
+    const count = numericClientCount(message);
+    if (count !== null) studentCount = count;
+    setActiveStatus();
+  });
+  classroomClient.on('clients', (message) => {
+    if (client !== classroomClient) return;
+    const count = numericClientCount(message);
+    if (count !== null) studentCount = count;
+    setActiveStatus();
+  });
+  classroomClient.on('file.request', (message) => {
+    if (client !== classroomClient) return;
+    const response = snapshotForRequest(message.path);
+    const requestId = typeof message.requestId === 'string' || typeof message.requestId === 'number'
+      ? message.requestId
+      : undefined;
+    classroomClient.sendEvent(response
+      ? Object.assign({ type: 'file.snapshot', requestId }, response)
+      : { type: 'file.snapshot', requestId, path: null, unavailable: true });
+  });
+}
+
+function numericClientCount(message) {
+  const value = message && (message.count !== undefined ? message.count : message.clients);
+  return Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+function setContext(key, value) {
+  vscode.commands.executeCommand('setContext', `codingLecture.${key}`, value);
+}
+
+function currentDocument() {
+  if (pinnedUri) {
+    return vscode.workspace.textDocuments.find((document) => document.uri.toString() === pinnedUri) || null;
+  }
+  return vscode.window.activeTextEditor ? vscode.window.activeTextEditor.document : null;
+}
+
+function relativePathFor(uri) {
+  const folders = vscode.workspace.workspaceFolders || [];
+  const absolutePath = path.resolve(uri.fsPath);
+  for (let index = 0; index < folders.length; index++) {
+    const root = path.resolve(folders[index].uri.fsPath);
+    const relative = path.relative(root, absolutePath);
+    if (relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative))) {
+      return `${index}:${relative.split(path.sep).join('/')}`;
+    }
+  }
+  return null;
+}
+
+function snapshotForDocument(document) {
+  if (!document || document.isUntitled) return null;
+  const filePath = relativePathFor(document.uri);
+  const parsed = filePath && parsePath(filePath);
+  if (!parsed) return null;
+  const folders = vscode.workspace.workspaceFolders || [];
+  const folder = folders[parsed.folderIndex];
+  if (!folder || relIsExcluded(parsed.rel, configuration().exposeAll)) return null;
+  const absolutePath = safeResolve(folder.uri.fsPath, parsed.rel);
+  if (!absolutePath || !realPathWithin(folder.uri.fsPath, absolutePath)) return null;
+  const activeEditor = vscode.window.activeTextEditor;
+  const isActive = !!activeEditor && activeEditor.document === document;
+  let selection = null;
+  let cursorLine = -1;
+  if (isActive) {
+    cursorLine = activeEditor.selection.active.line;
+    if (!activeEditor.selection.isEmpty) {
+      selection = {
+        startLine: activeEditor.selection.start.line,
+        startChar: activeEditor.selection.start.character,
+        endLine: activeEditor.selection.end.line,
+        endChar: activeEditor.selection.end.character,
+      };
+    }
+  }
+  return {
+    path: filePath,
+    fileName: path.basename(document.fileName),
+    languageId: document.languageId,
+    content: document.getText(),
+    cursorLine,
+    selection,
+    pinned: !!pinnedUri,
+  };
+}
+
+function snapshotForRequest(pathString) {
+  const parsed = parsePath(pathString);
+  if (!parsed) return null;
+  const folders = vscode.workspace.workspaceFolders || [];
+  const folder = folders[parsed.folderIndex];
+  if (!folder || !parsed.rel || relIsExcluded(parsed.rel, configuration().exposeAll)) return null;
+  const absolutePath = safeResolve(folder.uri.fsPath, parsed.rel);
+  if (!absolutePath || !realPathWithin(folder.uri.fsPath, absolutePath)) return null;
+  const openDocument = vscode.workspace.textDocuments.find((document) => {
+    if (document.isClosed || document.isUntitled) return false;
+    return path.resolve(document.uri.fsPath) === path.resolve(absolutePath);
+  });
+  if (openDocument) {
+    return {
+      path: pathString,
+      fileName: path.basename(absolutePath),
+      languageId: openDocument.languageId,
+      content: openDocument.getText(),
+      cursorLine: -1,
+      selection: null,
+    };
+  }
+  try {
+    const result = readForSnapshot(absolutePath);
+    return {
+      path: pathString,
+      fileName: path.basename(absolutePath),
+      languageId: result.isText ? languageIdForFile(absolutePath) : 'plaintext',
+      content: result.content,
+      cursorLine: -1,
+      selection: null,
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+function pushActiveSnapshot() {
+  if (!client || !client.connected) return;
+  const snapshot = snapshotForDocument(currentDocument());
+  if (snapshot) client.sendEvent(Object.assign({ type: 'file.snapshot' }, snapshot));
+}
+
+function scheduleSnapshot() {
+  if (!client) return;
+  pendingSnapshot = true;
+  if (throttleTimer) return;
+  throttleTimer = setTimeout(() => {
+    throttleTimer = null;
+    if (!pendingSnapshot) return;
+    pendingSnapshot = false;
+    const snapshot = snapshotForDocument(currentDocument());
+    if (snapshot) client.sendEvent(Object.assign({ type: 'file.snapshot' }, snapshot));
+  }, configuration().throttleMs);
+}
+
+function pushTree() {
+  if (!client || !client.connected) return;
+  const exposeAll = configuration().exposeAll;
+  const roots = (vscode.workspace.workspaceFolders || []).map((folder, index) =>
+    buildTree(folder.uri.fsPath, index, { exposeAll })
+  );
+  client.sendEvent({ type: 'tree', roots });
+}
+
+function scheduleTree() {
+  if (!client || treeTimer) return;
+  treeTimer = setTimeout(() => {
+    treeTimer = null;
+    pushTree();
+  }, 300);
+}
+
+function startWorkspaceWatch() {
+  stopWorkspaceWatch();
+  const watcher = vscode.workspace.createFileSystemWatcher('**/*');
+  broadcastDisposables.push(
+    watcher,
+    watcher.onDidCreate(scheduleTree),
+    watcher.onDidDelete(scheduleTree),
+    vscode.workspace.onDidChangeWorkspaceFolders(() => {
+      pushTree();
+      pushActiveSnapshot();
+    }),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration('codingLecture.exposeAll')) {
+        pushTree();
+        pushActiveSnapshot();
+      }
+    })
+  );
+}
+
+function stopWorkspaceWatch() {
+  for (const disposable of broadcastDisposables) {
+    try { disposable.dispose(); } catch (_) { /* already disposed */ }
+  }
+  broadcastDisposables = [];
+}
+
+function clearTimers() {
+  if (throttleTimer) clearTimeout(throttleTimer);
+  if (treeTimer) clearTimeout(treeTimer);
+  throttleTimer = null;
+  treeTimer = null;
+  pendingSnapshot = false;
+}
+
+function currentViewerUrl() {
+  if (readyViewerUrl) return readyViewerUrl;
+  const config = configuration();
+  try {
+    return buildViewerUrl(config.serverUrl, config.sessionId, config.accessCode);
+  } catch (_) {
+    return config.serverUrl;
+  }
+}
+
+async function copyStudentUrl() {
+  if (!client) {
+    vscode.window.showInformationMessage('먼저 수업 방송을 시작하세요.');
+    return;
+  }
+  const url = currentViewerUrl();
+  await vscode.env.clipboard.writeText(url);
+  vscode.window.showInformationMessage(`학생 주소를 복사했습니다: ${url}`);
+}
+
+function pinActiveFile() {
+  const editor = vscode.window.activeTextEditor;
+  if (!editor || !snapshotForDocument(editor.document)) {
+    vscode.window.showWarningMessage('작업공간 안의 방송 가능한 파일을 먼저 여세요.');
+    return;
+  }
+  pinnedUri = editor.document.uri.toString();
+  setContext('pinned', true);
+  updatePinItem();
+  updateRunnable();
+  scheduleSnapshot();
+}
+
+function unpin(becauseClosed) {
+  if (!pinnedUri) return;
+  pinnedUri = null;
+  setContext('pinned', false);
+  updatePinItem();
+  updateRunnable();
+  scheduleSnapshot();
+  if (becauseClosed) vscode.window.showInformationMessage('고정한 파일이 닫혀 활성 파일 따라가기로 전환했습니다.');
+}
+
+async function runPythonFile() {
+  if (!client) {
+    vscode.window.showWarningMessage('먼저 수업 방송을 시작하세요.');
+    return;
+  }
+  const document = currentDocument();
+  if (!document || document.languageId !== 'python') {
+    vscode.window.showWarningMessage('방송 중인 Python 파일을 먼저 여세요.');
+    return;
+  }
+  if (document.isUntitled || !snapshotForDocument(document)) {
+    vscode.window.showWarningMessage('작업공간에 Python 파일을 저장한 뒤 실행하세요.');
+    return;
+  }
+  await document.save();
+  const interpreter = await resolveInterpreter(document.uri);
+  const snapshot = snapshotForDocument(document);
+  if (snapshot) client.sendEvent(Object.assign({ type: 'file.snapshot' }, snapshot));
+  runManager.run(document.uri.fsPath, interpreter);
+}
+
+function stopPythonRun() {
+  if (runManager && runManager.isRunning()) runManager.kill();
+}
+
+async function resolveInterpreter(uri) {
+  const config = configuration();
+  const baseEnvironment = Object.assign({}, process.env, { PYTHONUNBUFFERED: '1' });
+  if (config.pythonCommand) {
+    const [command, ...args] = tokenizeCommand(config.pythonCommand);
+    if (!command) throw new Error('codingLecture.pythonCommand is empty after parsing.');
+    return { command, args, env: activatedEnv(command, baseEnvironment), display: config.pythonCommand };
+  }
+  try {
+    const selected = await selectedPythonInterpreter(uri);
+    if (selected) return { command: selected, env: activatedEnv(selected, baseEnvironment), display: selected };
+  } catch (_) { /* Python extension is optional */ }
+  const fileDirectory = path.dirname(uri.fsPath);
+  const workspaceFolder = vscode.workspace.getWorkspaceFolder(uri);
+  const virtualEnvironment = findVenvPython(
+    fileDirectory,
+    workspaceFolder ? workspaceFolder.uri.fsPath : fileDirectory
+  );
+  if (virtualEnvironment) {
+    return {
+      command: virtualEnvironment,
+      env: activatedEnv(virtualEnvironment, baseEnvironment),
+      display: virtualEnvironment,
+    };
+  }
+  if (process.env.VIRTUAL_ENV) {
+    const inherited = venvRootToInterpreter(process.env.VIRTUAL_ENV);
+    return { command: inherited, env: activatedEnv(inherited, baseEnvironment), display: inherited };
+  }
+  const fallback = platformDefaultCommand();
+  return { command: fallback, env: baseEnvironment, display: fallback };
+}
+
+async function selectedPythonInterpreter(uri) {
+  const extension = vscode.extensions.getExtension('ms-python.python');
+  if (!extension) return null;
+  if (!extension.isActive) await extension.activate();
+  const environments = extension.exports && extension.exports.environments;
+  if (!environments || typeof environments.getActiveEnvironmentPath !== 'function') return null;
+  const environmentPath = environments.getActiveEnvironmentPath(uri);
+  if (!environmentPath || !environmentPath.path || typeof environments.resolveEnvironment !== 'function') return null;
+  const resolved = await environments.resolveEnvironment(environmentPath);
+  return resolved && resolved.executable && resolved.executable.uri
+    ? resolved.executable.uri.fsPath
+    : null;
+}
+
+function captureMicrophone() {
+  if (!client) {
+    vscode.window.showWarningMessage('먼저 수업 방송을 시작하세요.');
+    return;
+  }
+  microphonePanel.open(false);
+}
+
+function testMicrophone() {
+  microphonePanel.open(true);
+}
+
+function updateRunnable() {
+  const document = currentDocument();
+  setContext('runnable', !!(client && document && document.languageId === 'python'));
+}
+
+function updatePinItem() {
+  if (!pinItem) return;
+  if (pinnedUri) {
+    const document = vscode.workspace.textDocuments.find((item) => item.uri.toString() === pinnedUri);
+    pinItem.text = `$(pinned) ${document ? path.basename(document.fileName) : '고정 파일'}`;
+    pinItem.tooltip = '클릭하면 활성 파일 따라가기로 돌아갑니다.';
+    pinItem.command = 'codingLecture.unpin';
+  } else {
+    pinItem.text = '$(pin) 활성 파일 따라가기';
+    pinItem.tooltip = '클릭하면 현재 파일을 고정합니다.';
+    pinItem.command = 'codingLecture.pin';
+  }
+}
+
+function setIdleStatus() {
+  if (!statusItem) return;
+  statusItem.text = '$(radio-tower) 수업 방송: 꺼짐';
+  statusItem.tooltip = '클릭하여 수업을 시작합니다.';
+  statusItem.backgroundColor = undefined;
+}
+
+function setConnectingStatus(state) {
+  if (!statusItem) return;
+  const label = state === 'ending' ? '종료 중' : state === 'reconnecting' ? '재연결 중' : '연결 중';
+  statusItem.text = `$(sync~spin) 수업 방송: ${label}`;
+  statusItem.tooltip = '수업 서버 WebSocket 상태';
+  statusItem.backgroundColor = new vscode.ThemeColor('statusBarItem.warningBackground');
+}
+
+function setActiveStatus() {
+  if (!statusItem || !client || stopping) return;
+  statusItem.text = `$(radio-tower) 수업 방송 중  $(eye) ${studentCount}`;
+  statusItem.tooltip = `${studentCount}명의 학생이 연결됨. 클릭하면 수업을 종료합니다.`;
+  statusItem.backgroundColor = new vscode.ThemeColor('statusBarItem.warningBackground');
+}
+
+function log(message) {
+  if (outputChannel) outputChannel.appendLine(`[${new Date().toISOString()}] ${message}`);
+}
+
+module.exports = {
+  activate,
+  deactivate,
+  relativePathFor,
+  snapshotForRequest,
+};

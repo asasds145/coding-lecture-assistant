@@ -1,0 +1,29 @@
+{
+  "name": "coding-lecture-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "description": "실시간 코딩 강의 보조 AI MVP",
+  "workspaces": [
+    "server",
+    "extension",
+    "web"
+  ],
+  "scripts": {
+    "start": "npm --workspace server start",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "node scripts/lint_product.js",
+    "test": "npm run test --workspaces --if-present && npm run test:integration",
+    "test:integration": "node --test tests/integration/*.test.js",
+    "test:load": "node --test tests/load/*.test.js",
+    "test:e2e": "node --test tests/e2e/*.test.js",
+    "test:soak": "node tests/soak/stt-soak.js",
+    "package:extension": "npm --workspace extension run package",
+    "check:wiki": "python3 ../../scripts/lint_source.py && python3 ../../scripts/check_agents_sync.py && python3 ../../scripts/verify_wiki.py",
+    "check": "npm run build && npm run typecheck && npm run lint && npm test && npm run test:e2e && npm run check:wiki"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}

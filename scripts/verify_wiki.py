@@ -79,7 +79,8 @@ def fm_list(fm_text, key):
 
 def main():
     errors = []
-    skip = {".git", ".claude", ".obsidian"}
+    # 외부 의존성과 빌드 산출물의 Markdown은 위키 링크/basename 계약 대상이 아니다.
+    skip = {".git", ".claude", ".obsidian", "node_modules", "dist", "coverage"}
     all_md = [p for p in ROOT.rglob("*.md") if not (skip & set(p.parts))]
 
     # 파일·폴더 이름은 영어(ASCII)만 — 파이프라인 출력도 예외가 아니다
