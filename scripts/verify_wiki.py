@@ -80,7 +80,9 @@ def fm_list(fm_text, key):
 def main():
     errors = []
     # 외부 의존성과 빌드 산출물의 Markdown은 위키 링크/basename 계약 대상이 아니다.
-    skip = {".git", ".claude", ".obsidian", "node_modules", "dist", "coverage"}
+    # .claude/.agents/.codex 는 에이전트 도구 설정이다 — 이름이 도구 규격으로
+    # 고정돼 있어(SKILL.md 등) basename 유일성 계약을 적용할 수 없다.
+    skip = {".git", ".claude", ".agents", ".codex", ".obsidian", "node_modules", "dist", "coverage"}
     all_md = [p for p in ROOT.rglob("*.md") if not (skip & set(p.parts))]
 
     # 파일·폴더 이름은 영어(ASCII)만 — 파이프라인 출력도 예외가 아니다

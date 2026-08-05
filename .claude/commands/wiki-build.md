@@ -14,10 +14,11 @@ description: Source 변경분을 위키에 반영한다 (Source Lint → Ingest 
 
 ## 1. Source Lint
 
-`python3 scripts/lint_source.py` 와 `python3 scripts/check_agents_sync.py` 실행.
+`python3 scripts/lint_source.py`, `python3 scripts/check_agents_sync.py`, `python3 scripts/sync_codex_assets.py --check` 실행.
 
 - 실패 → **빌드 중단.** 실패 목록을 그대로 보여주고 사람이 고치게 안내한다. 네가 Source를 대신 고치지 않는다.
 - 두 번째는 CLAUDE.md와 그 사본 AGENTS.md가 갈라졌는지 보는 검사다. 이건 사람 문서가 아니라 계약 자체라, 실패하면 `cp CLAUDE.md AGENTS.md` 로 네가 사본을 맞춘 뒤 계속한다(CLAUDE.md 원본은 고치지 않는다).
+- 세 번째는 `.claude/` 의 명령·서브에이전트와 그 Codex 사본(`.agents/skills/`, `.codex/agents/`)이 갈라졌는지 보는 검사다. 이것도 생성물이라, 실패하면 `python3 scripts/sync_codex_assets.py` 로 네가 다시 생성한 뒤 계속한다(`.claude/` 원본은 고치지 않는다).
 
 ## 2. 변경분 파악
 

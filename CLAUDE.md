@@ -26,6 +26,33 @@ cp CLAUDE.md AGENTS.md
 조용히 갈라져서 사람 눈에는 안 보인다 → `python3 scripts/check_agents_sync.py`
 가 두 파일이 다르면 빌드를 실패시킨다.
 
+## 명령·서브에이전트와 Codex
+
+`.claude/` 는 Claude Code만 읽는다 — Codex는 이 폴더를 아예 보지 않는다. 반대로
+Claude Code도 Codex 경로를 읽지 않는다. 그래서 CLAUDE.md ↔ AGENTS.md 와 같은
+방식으로, **원본은 `.claude/` 하나**로 두고 Codex가 읽는 경로에 사본을 생성한다.
+
+| 원본 (사람이 고치는 곳) | 생성물 (고치지 말 것) | 읽는 도구 |
+| --- | --- | --- |
+| `.claude/commands/<name>.md` | `.agents/skills/<name>/SKILL.md` | Codex — 스킬 |
+| `.claude/agents/<name>.md` | `.codex/agents/<name>.toml` | Codex — 커스텀 에이전트 |
+
+AGENTS.md와 달리 `cp`가 아니라 변환이다(스킬은 `name:`이 필수고 `$ARGUMENTS`
+치환이 없다, Codex 에이전트는 TOML `developer_instructions`가 지시문이다):
+
+```sh
+python3 scripts/sync_codex_assets.py
+```
+
+명령이나 서브에이전트를 고쳤으면 같은 커밋에서 이걸 돌린다. 생성물을 직접
+고치면 다음 실행에서 덮어써진다 → `python3 scripts/sync_codex_assets.py --check`
+가 갈라짐을 빌드에서 잡는다.
+
+옮겨지지 않는 것이 하나 있다: `.claude/settings.json` 의 도구 허용목록은 Codex에
+대응물이 없다. 서브에이전트의 `tools:` 가 읽기 전용 도구뿐이면 생성기가
+`sandbox_mode = "read-only"` 로 옮기지만, 그 외의 권한 제한은 Codex 쪽에 남지
+않는다 — Codex의 승인·샌드박스 설정은 각자 `~/.codex/config.toml` 에서 한다.
+
 ## 네 계층과 쓰기 권한
 
 | 계층 | 경로 | 쓰는 주체 | 내용 |
@@ -52,7 +79,7 @@ cp CLAUDE.md AGENTS.md
 
 `/wiki-build` 가 실행한다. 단계:
 
-1. **Source Lint** — `python3 scripts/lint_source.py` 와 `python3 scripts/check_agents_sync.py`. 실패하면 빌드 중단, 사람이 수정.
+1. **Source Lint** — `python3 scripts/lint_source.py`, `python3 scripts/check_agents_sync.py`, `python3 scripts/sync_codex_assets.py --check`. 실패하면 빌드 중단, 사람이 수정.
 2. **Source Ingest** — 마지막 처리 커밋(`WIKI/_meta/state.json`) 이후의 Source/ 변경분만 위키에 반영.
 3. **Ingestion Lint** — `python3 scripts/verify_wiki.py`. 실패하면 에이전트가 자기 출력을 고친다(최대 3회).
 4. 빌드 로그(`WIKI/_meta/build-logs/`)와 최근 맥락 캐시(`WIKI/_meta/hot.md`) 작성 후 `위키:` 커밋. hot.md는 누적이 아니라 매 빌드 새로 쓰는 현재 상태 스냅샷이다 — 위키 전체를 읽기 전에 이 파일부터 읽는다.
