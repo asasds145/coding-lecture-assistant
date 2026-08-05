@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제품 아키텍처 포스터 — 커밋 19 시점 위키 스냅샷</title>
+<meta name="description" content="WIKI/ 빌드 build_16_f4e4cf3를 근거로 손으로 그린 제품 아키텍처 포스터. 확정된 것과 확정되지 않은 것을 같은 그림에 그린다.">
+<style>
+/* ==========================================================================
+   0. 토큰 — 색·글꼴·간격
+   상태를 색만으로 구분하지 않는다. 색은 보조 신호일 뿐이고, 판별은 배지
+   텍스트(체크 / 경고 / 물음표)와 테두리 형태(실선/파선)가 담당한다.
+   색각 이상과 흑백 인쇄 양쪽에서 같은 정보를 읽을 수 있어야 하기 때문이다.
+   ========================================================================== */
+:root {
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "D2Coding", monospace;
+
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --surface-2: #efeeea;
+  --surface-3: #e6e5e0;
+
+  --ink: #1b1b18;
+  --ink-2: #4d4d46;
+  --ink-3: #74746b;
+
+  --line: #c6c5bd;
+  --line-strong: #86857c;
+
+  --done: #1f6b45;          /* 구현 완료 */
+  --done-bg: #e2f0e8;
+  --design: #2f5a8f;        /* 설계 완료·미착수 */
+  --design-bg: #e5ecf6;
+  --conflict: #97500a;      /* 모순 */
+  --conflict-bg: #fbf0de;
+  --open: #4b4694;          /* 미결·보류·미정 */
+  --open-bg: #ebeaf7;
+  --accent: #2b4c8c;
+
+  --radius: 10px;
+  --gap: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16161a;
+    --surface: #1f1f24;
+    --surface-2: #26262c;
+    --surface-3: #2e2e35;
+
+    --ink: #ececea;
+    --ink-2: #bcbcb6;
+    --ink-3: #93938d;
+
+    --line: #45454e;
+    --line-strong: #7b7b86;
+
+    --done: #66c58f;
+    --done-bg: #1a2f24;
+    --design: #86b2e6;
+    --design-bg: #1a2634;
+    --conflict: #e6a95c;
+    --conflict-bg: #33280f;
+    --open: #a9a4ec;
+    --open-bg: #23213a;
+    --accent: #8fb0e8;
+  }
+}
+
+/* ==========================================================================
+   1. 문서 기본 골격
+   본문 폭을 1180px로 묶고 다이어그램 캔버스를 1120px로 두면, 1280px 화면에서
+   페이지 본문에는 가로 스크롤이 생기지 않는다. 좁은 화면에서는 캔버스가
+   max-width:100%로 줄고, 줄어들다 못한 넓은 표만 자기 컨테이너 안에서 스크롤한다.
+   ========================================================================== */
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+
+body {
+  margin: 0 auto;
+  max-width: 1180px;
+  padding: 0 24px 72px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+h1, h2, h3, h4, h5 { line-height: 1.35; margin: 0; font-weight: 700; }
+p { margin: 0 0 0.7em; }
+ul, ol { margin: 0 0 0.7em; padding-left: 1.25em; }
+li { margin: 0.2em 0; }
+code, kbd { font-family: var(--mono); font-size: 0.88em; }
+a { color: var(--accent); }
+
+/* ==========================================================================
+   2. 머리말 (header.poster-head)
+   ========================================================================== */
+.poster-head {
+  padding: 32px 0 24px;
+  border-bottom: 3px solid var(--line-strong);
+}
+.poster-head .kicker {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  margin-bottom: 8px;
+}
+.poster-head h1 {
+  font-size: clamp(26px, 4.2vw, 40px);
+  letter-spacing: -0.01em;
+}
+.poster-head .subtitle {
+  margin-top: 6px;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+
+/* 리스크 #1 대응 — 기준 커밋을 크게 박아 둔다. 포스터가 조용히 낡는 것을
+   막는 유일한 장치는 "언제 것인가"가 눈에 띄게 적혀 있는 것뿐이다. */
+.stamp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+  margin: 18px 0 20px;
+  padding: 12px 14px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-family: var(--mono);
+  font-size: clamp(13px, 1.7vw, 17px);
+  font-weight: 700;
+}
+.stamp .stamp-sep { color: var(--ink-3); font-weight: 400; }
+.stamp .stamp-note {
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--ink-3);
+  flex-basis: 100%;
+}
+
+.lede { max-width: 74ch; color: var(--ink-2); }
+.lede strong { color: var(--ink); }
+
+/* 요약 띠 — 현황 한 줄. 다이어그램 3으로 바로 건너뛸 수 있어야 한다. */
+.status-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 20px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.status-strip .cell { border-left: 4px solid var(--line-strong); padding-left: 10px; }
+.status-strip .cell .k { display: block; font-size: 12px; color: var(--ink-3); }
+.status-strip .cell .v { display: block; font-weight: 700; font-size: 15px; }
+.status-strip .cell--done { border-left-color: var(--done); }
+.status-strip .cell--design { border-left-color: var(--design); }
+.status-strip .cell--open { border-left-color: var(--open); }
+.status-strip .cell--conflict { border-left-color: var(--conflict); }
+.status-strip .cell--link { border-left-color: var(--accent); }
+.status-strip .cell--link a { font-weight: 700; text-decoration: none; }
+.status-strip .cell--link a:hover { text-decoration: underline; }
+
+/* §0 시각 문법 표 */
+.grammar { margin: 22px 0; }
+.grammar table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.grammar caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 8px;
+}
+.grammar th, .grammar td {
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+  font-size: 14px;
+}
+.grammar th { background: var(--surface-2); white-space: nowrap; }
+
+/* 범례 */
+.legend {
+  list-style: none;
+  margin: 22px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 10px;
+}
+.legend li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 13.5px;
+  margin: 0;
+}
+.legend .swatch {
+  flex: 0 0 44px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+.legend .swatch--solid { border: 2px solid var(--line-strong); }
+.legend .swatch--dashed { border: 2px dashed var(--open); }
+
+.reading-order {
+  margin: 20px 0 0;
+  padding: 12px 14px;
+  border-left: 5px solid var(--accent);
+  background: var(--surface);
+  font-weight: 600;
+}
+.reading-order .why { display: block; font-weight: 400; font-size: 13px; color: var(--ink-2); }
+
+/* ==========================================================================
+   3. 네비게이션 (nav.toc) — JS 없이 앵커 + position:sticky
+   ========================================================================== */
+.toc {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 -24px 8px;
+  padding: 10px 24px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.toc a {
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.toc a:hover, .toc a:focus { border-color: var(--accent); color: var(--accent); }
+.toc .toc-label {
+  font-size: 12px;
+  color: var(--ink-3);
+  align-self: center;
+  margin-right: 4px;
+  font-family: var(--mono);
+}
+
+/* ==========================================================================
+   4. 섹션 골격 — h2 → .commentary → figure.diagram → footer.evidence
+   ========================================================================== */
+.diagram-section {
+  margin: 44px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.diagram-section > h2 {
+  font-size: clamp(20px, 3vw, 27px);
+  margin-bottom: 12px;
+}
+.diagram-section > h2 .num {
+  display: inline-block;
+  min-width: 1.9em;
+  color: var(--ink-3);
+  font-family: var(--mono);
+}
+.commentary { max-width: 78ch; color: var(--ink-2); margin-bottom: 20px; }
+.commentary strong { color: var(--ink); }
+
+.diagram { margin: 0 0 18px; }
+.diagram figcaption {
+  font-size: 13px;
+  color: var(--ink-3);
+  margin-bottom: 10px;
+  font-family: var(--mono);
+}
+
+/* 리스크 #5 대응 — 고정 폭 캔버스 + max-width:100% + 컨테이너 내부 가로 스크롤.
+   화면 폭이 캔버스보다 좁아도 페이지 본문은 가로로 밀리지 않는다. */
+.canvas-scroll { overflow-x: auto; padding-bottom: 4px; }
+.canvas { width: 1120px; max-width: 100%; }
+
+.evidence {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-2);
+  padding: 10px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.evidence b { color: var(--ink); }
+.evidence ul { list-style: none; padding: 0; margin: 6px 0 0; }
+.evidence li { margin: 1px 0; }
+/* 상자 안에서 근거 한 줄만 적을 때. .evidence 는 섹션 하단 전용으로 남겨 둔다 —
+   "섹션마다 근거 블록 1개"를 grep 으로 셀 수 있어야 하기 때문이다. */
+.evidence-inline { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); margin: 0; }
+
+/* ==========================================================================
+   5. 컴포넌트 클래스 (명세 §6.3) — 네 다이어그램이 공유하는 시각 문법
+   ========================================================================== */
+.box {
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 12px 14px;
+  min-width: 0;
+}
+.box > h4 { font-size: 15px; margin-bottom: 6px; }
+.box > h5 { font-size: 13.5px; margin-bottom: 4px; }
+.box ul { padding-left: 1.1em; }
+.box p:last-child, .box ul:last-child { margin-bottom: 0; }
+
+.box--done   { border: 2px solid var(--done);   background: var(--done-bg); }
+.box--design { border: 1.5px solid var(--design); background: var(--design-bg); }
+.box--open   { border: 2px dashed var(--open);  background: var(--open-bg); }
+.box--agreed { border: 1.5px solid var(--line-strong); border-left: 7px solid var(--done); background: var(--surface); }
+.box--split  { border: 2px solid var(--conflict); background: var(--conflict-bg); padding: 12px; }
+
+/* 모순 갈림 상자 — 두 입장(또는 세 후보)을 같은 문법으로 나란히.
+   .stance에는 어떤 개별 override도 두지 않는다. 한쪽만 굵게·채우면
+   포스터가 위키에 없는 결론을 지어내는 것이 되기 때문이다(명세 §0). */
+.split-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-bottom: 10px; }
+.split-head h4 { font-size: 15.5px; }
+.split-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+.stance {
+  border: 1.5px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 10px 12px;
+  font-weight: 400;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.stance h5 { font-size: 13.5px; margin-bottom: 6px; }
+.stance ul { font-size: 13.5px; padding-left: 1.05em; margin-bottom: 8px; }
+.stance .stance-src {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dotted var(--line);
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-bottom: 0;
+}
+
+.chip {
+  display: inline-block;
+  padding: 2px 9px;
+  margin: 2px 3px 2px 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.chip-row { margin: 0; }
+
+.note {
+  margin: 10px 0 0;
+  padding: 6px 0 6px 12px;
+  border-left: 3px solid var(--line-strong);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.note b { color: var(--ink); }
+.note--check { border-left-color: var(--conflict); }
+
+.quote {
+  margin: 12px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.quote p { font-size: 15px; margin-bottom: 6px; }
+.quote .src { display: block; font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); }
+
+/* 배지 — 상태 판별의 1차 신호. 텍스트 자체가 정보다. */
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.badge--done { border-color: var(--done); color: var(--done); background: var(--done-bg); }
+.badge--design { border-color: var(--design); color: var(--design); background: var(--design-bg); }
+/* --conflict 계열 3형제:
+   badge--conflict        = 갈림 상자에 붙는 진짜 모순 배지. 문서에 정확히 3개.
+   badge--legend-conflict = 범례의 예시 하나. 실물이 아니므로 클래스를 갈라 둔다.
+   badge--conflict-tone   = 같은 색조를 쓰는 다른 문구(예: "범위 논쟁 중").
+   클래스를 나눠 둬야 "배지 3개"를 grep 하나로 검사할 수 있다. */
+.badge--conflict, .badge--legend-conflict, .badge--conflict-tone {
+  border-color: var(--conflict); color: var(--conflict); background: var(--surface);
+}
+.badge--open, .badge--legend-open {
+  border-style: dashed; border-color: var(--open); color: var(--open); background: var(--surface);
+}
+
+/* ==========================================================================
+   6. 흐름선 — CSS로 그린다. 손으로 좌표를 박은 SVG는 화면 폭이 바뀌면
+   어긋나므로, 좌표가 자기 안에서 닫히는 곁가지 커넥터에만 인라인 SVG를 쓴다.
+   ========================================================================== */
+.flow-arrow {
+  position: relative;
+  height: 34px;
+  margin: 0 auto;
+  width: 100%;
+}
+.flow-arrow::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2px;
+  height: 22px;
+  margin-left: -1px;
+  background: var(--line-strong);
+}
+.flow-arrow::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 20px;
+  margin-left: -7px;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 12px solid var(--line-strong);
+}
+.flow-arrow .flow-label {
+  position: absolute;
+  left: calc(50% + 16px);
+  top: 4px;
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.elbow { color: var(--line-strong); flex: 0 0 auto; align-self: center; }
+
+/* ==========================================================================
+   7. 다이어그램 1 — 제품 전체 흐름
+   ========================================================================== */
+.tier { margin: 0; }
+.tier-label {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap); }
+.branch-row { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+.branch-row > .branch-main { flex: 1 1 520px; min-width: 0; }
+.branch-row > .branch-side { flex: 1 1 380px; min-width: 0; }
+
+.mini {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  padding: 8px 10px;
+  font-size: 13px;
+  margin-top: 8px;
+}
+.mini h6 { margin: 0 0 3px; font-size: 12.5px; font-weight: 700; }
+
+.student-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--gap); }
+.profile-strip { margin-top: var(--gap); }
+
+.axis-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+.axis-table th, .axis-table td {
+  border: 1px solid var(--line);
+  padding: 7px 10px;
+  font-size: 13.5px;
+  text-align: left;
+  vertical-align: top;
+  background: var(--surface);
+}
+.axis-table th { background: var(--surface-2); }
+.three-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+
+/* ==========================================================================
+   8. 다이어그램 2 — 가로 파이프라인
+   ========================================================================== */
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 26px 22px;
+}
+.stage { position: relative; }
+.stage-num {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.stage--wide { grid-column: 1 / -1; }
+/* 단계 사이 꺾쇠 — 각 상자에 상대적으로 그리므로 전역 좌표 계산이 없다 */
+.stage--chained::after {
+  content: "";
+  position: absolute;
+  right: -17px;
+  top: 50%;
+  margin-top: -8px;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-left: 10px solid var(--line-strong);
+}
+@media (max-width: 1000px) { .stage--chained::after { display: none; } }
+
+.ctx-layer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-2);
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+}
+.ctx-layer .ctx-name { font-weight: 600; }
+.ctx-layer .ctx-src { display: block; font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+
+.steps { list-style: none; padding: 0; margin: 0; counter-reset: step; }
+.steps li {
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-2);
+  padding: 7px 10px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.steps li .when { display: block; font-size: 11.5px; color: var(--ink-3); font-family: var(--mono); }
+.steps li:nth-child(1) { margin-left: 0; }
+.steps li:nth-child(2) { margin-left: 10px; }
+.steps li:nth-child(3) { margin-left: 20px; }
+.steps li:nth-child(4) { margin-left: 30px; }
+
+/* ==========================================================================
+   9. 다이어그램 3 — 결정 지도
+   ========================================================================== */
+/* 층 4개는 2×2로 놓는다 — 3+1로 흘러가면 마지막 층이 덤처럼 읽힌다 */
+.map-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: var(--gap); }
+.map-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 12px 14px;
+}
+.map-row h4 { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: 15px; }
+.map-row .state { font-weight: 700; font-size: 13.5px; }
+.map-row .empty { font-size: 13px; color: var(--ink-2); }
+.map-row .empty b { color: var(--ink); }
+.map-row--done { border-left: 7px solid var(--done); }
+.map-row--design { border-left: 7px solid var(--design); }
+/* 파선은 바깥 테두리에만. 왼쪽 굵은 막대까지 파선이 되면 조각조각 끊겨 보인다 */
+.map-row--open { border: 1.5px dashed var(--open); border-left: 7px solid var(--open); }
+.map-row--conflict { border-left: 7px solid var(--conflict); }
+
+.open-questions { counter-reset: oq; list-style: none; padding: 0; margin: 0; }
+.open-questions > li {
+  display: flex;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  padding: 8px 2px;
+  font-size: 13.5px;
+}
+.open-questions > li:last-child { border-bottom: 0; }
+.open-questions .n {
+  flex: 0 0 auto;
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--ink-3);
+}
+.identity { align-self: start; }
+
+/* ==========================================================================
+   10. 다이어그램 4 — Git WIKI 파이프라인
+   ========================================================================== */
+.pipe4 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 24px 20px;
+}
+.pipe4 .layer { position: relative; }
+.pipe4 .layer h4 { font-family: var(--mono); font-size: 15px; }
+.pipe4 .layer .owner {
+  display: inline-block;
+  margin: 6px 0;
+  padding: 1px 9px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-family: var(--mono);
+  font-weight: 700;
+  background: var(--surface-2);
+}
+.pipe4 .layer--chained::after {
+  content: "";
+  position: absolute;
+  right: -15px;
+  top: 46px;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-left: 10px solid var(--line-strong);
+}
+@media (max-width: 1000px) { .pipe4 .layer--chained::after { display: none; } }
+.lint-note {
+  margin-top: 8px;
+  padding: 6px 9px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-size: 12px;
+}
+.rhythm { padding-left: 1.4em; }
+.rhythm li { margin-bottom: 5px; font-size: 13.5px; }
+
+/* ==========================================================================
+   11. 맺음말
+   ========================================================================== */
+.poster-foot {
+  margin-top: 52px;
+  padding: 20px 0 0;
+  border-top: 3px solid var(--line-strong);
+  color: var(--ink-2);
+  max-width: 82ch;
+}
+.poster-foot h2 { font-size: 20px; margin-bottom: 10px; }
+.poster-foot .warn {
+  border: 2px solid var(--conflict);
+  border-radius: var(--radius);
+  background: var(--conflict-bg);
+  padding: 12px 14px;
+  margin: 14px 0;
+  color: var(--ink);
+}
+.pair-link {
+  display: block;
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1.5px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-weight: 600;
+  text-decoration: none;
+}
+.pair-link .path { display: block; font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--ink-3); }
+
+details {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 8px 12px;
+  margin: 12px 0;
+}
+details > summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+details[open] > summary { margin-bottom: 8px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+
+/* ==========================================================================
+   12. 인쇄 (A4 세로)
+   네비게이션을 감추고, 다이어그램이 페이지 경계에서 잘리지 않게 한다.
+   ========================================================================== */
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  :root {
+    --bg: #ffffff; --surface: #ffffff; --surface-2: #f4f4f2; --surface-3: #ebebe8;
+    --ink: #000000; --ink-2: #2b2b2b; --ink-3: #555555;
+    --line: #9a9a94; --line-strong: #444444;
+    --done-bg: #f2f2f2; --design-bg: #f2f2f2; --conflict-bg: #f7f7f7; --open-bg: #f7f7f7;
+  }
+  body { max-width: none; padding: 0; font-size: 10.5px; line-height: 1.55; background: #fff; }
+  .toc { display: none; }
+  a { color: inherit; text-decoration: none; }
+  .canvas { width: 100%; }
+  .canvas-scroll { overflow: visible; }
+  .diagram-section { break-inside: avoid; page-break-inside: avoid; break-before: page; page-break-before: always; }
+  #d1 { break-before: auto; page-break-before: auto; }
+  .box, .box--split, .stance, .map-row, .stage, .quote, .legend li, .pipe4 .layer, figure.diagram {
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  details { break-inside: avoid; }
+  details > summary { list-style: none; }
+  details:not([open]) > *:not(summary) { display: revert; }
+  .poster-head { break-after: auto; }
+}
+</style>
+</head>
+<body>
+
+<!-- ======================================================================
+     머리말
+     ====================================================================== -->
+<header class="poster-head">
+  <p class="kicker">Product / SPEC_commit_19_architecture-poster</p>
+  <h1>제품 아키텍처 포스터</h1>
+  <p class="subtitle">실시간 코딩 강의 보조 AI — 확정된 것과 확정되지 않은 것을 같은 그림에</p>
+
+  <p class="stamp">
+    <span>기준커밋 1466619</span>
+    <span class="stamp-sep">·</span>
+    <span>기준번호 19</span>
+    <span class="stamp-sep">·</span>
+    <span>위키 빌드 build_16_f4e4cf3</span>
+    <span class="stamp-note">이 세 값이 이 그림의 유통기한이다. 위키 빌드가 돌면 여기부터 확인한다.</span>
+  </p>
+
+  <p class="lede">
+    이 포스터는 <b>손으로 작성해 커밋하는 정적 HTML 1장</b>이다. 빌드 스크립트가 없고,
+    위키를 런타임에 읽지 않으며, JavaScript도 쓰지 않는다. 커밋 19 시점의
+    <code>WIKI/</code>(빌드 <code>build_16_f4e4cf3</code>, 위키 페이지 37개 = 활성 24 + 폐기 13)를
+    사람이 읽어 다이어그램 4개와 한국어 해설로 옮긴 것이다.
+    <strong>위키에 없는 내용은 넣지 않았고, 빈 곳은 비어 있는 채로 그렸다.</strong>
+  </p>
+  <p class="lede">
+    이 제품의 아키텍처는 아직 한 장으로 확정되지 않았다. 위키가 <code>모순</code> 3건과
+    <code>검토중</code> 3건을 명시하고 있고, 그중 둘(전송 방식·서버 위상, LLM 호출 경로)은
+    아키텍처 그림의 <strong>뼈대 자체를 바꾼다.</strong> 그래서 이 포스터는 한 가지 아키텍처를
+    고르지 않는다 — 고르는 순간 위키에 없는 결정을 지어내는 것이 되기 때문이다.
+    <strong>"무엇이 정해졌는가"보다 "어디가 아직 비어 있는가"를 한눈에 보여주는 것</strong>이
+    지금 팀에 더 쓸모 있다는 판단이 이 문서의 전제다.
+  </p>
+
+  <div class="status-strip">
+    <div class="cell cell--done"><span class="k">코드 방송</span><span class="v">✓ 구현 완료 v0.5.1</span></div>
+    <div class="cell cell--design"><span class="k">AI 설명 패널</span><span class="v">설계 완료 · 미착수</span></div>
+    <div class="cell cell--open"><span class="k">음성 전사</span><span class="v">조사 2건 · 도입 보류</span></div>
+    <div class="cell cell--conflict"><span class="k">설명 검증</span><span class="v">범위 논쟁 중</span></div>
+    <div class="cell cell--link"><span class="k">미해결</span><a href="#d3">7건 — 결정 지도로 →</a></div>
+  </div>
+
+  <div class="grammar">
+    <table>
+      <caption>이 포스터의 시각 문법 — 위키 상태를 그림으로 옮기는 규칙</caption>
+      <thead>
+        <tr><th scope="col">위키 상태</th><th scope="col">그림에서의 처리</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>합의됨</code></th><td>실선 상자·실선 화살표. 설명 없이 그냥 그린다</td></tr>
+        <tr><th scope="row"><code>모순</code></th><td>갈림 상자 — 두 입장을 <b>나란히 같은 크기·같은 서식</b>으로 그리고, 배지와 각각의 근거 문서를 붙인다. 어느 쪽도 굵게 하지 않는다</td></tr>
+        <tr><th scope="row"><code>검토중</code> / 미결</th><td>파선 상자 + 물음표 배지. 선택지를 나열하되 하나를 굵게 하지 않는다</td></tr>
+        <tr><th scope="row">구현 완료</th><td><code>✓ v0.5.1</code> 배지 — 위키가 "실제 네트워크에서 검증된 유일한 층"이라고 적은 것은 방송 계층뿐이다</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <ul class="legend">
+    <li>
+      <span class="swatch swatch--solid" aria-hidden="true"></span>
+      <span><b>실선 테두리</b> — 위키가 <code>합의됨</code>으로 적은 것. 그대로 믿고 읽어도 되는 부분</span>
+    </li>
+    <li>
+      <span class="swatch swatch--dashed" aria-hidden="true"></span>
+      <span><b>파선 테두리</b> — 미결·보류·미정. 안에 적힌 것은 "이렇게 하기로 했다"가 아니라 "이런 선택지가 있다"는 뜻</span>
+    </li>
+    <li>
+      <span class="badge badge--done">✓ v0.5.1</span>
+      <span>구현이 끝나 실제 네트워크에서 검증된 부분. 위키 전체에서 방송 계층 하나뿐이다</span>
+    </li>
+    <li>
+      <span class="badge badge--design">설계 완료 · 미착수</span>
+      <span>문서로는 설계가 끝났지만 코드가 없는 부분</span>
+    </li>
+    <li>
+      <span class="badge badge--legend-conflict">⚠ 모순</span>
+      <span>상충하는 두 입장이 위키에 공존한다. 이 포스터 전체에 <b>정확히 3곳</b>뿐이고, 위키의 <code>모순</code> 페이지 수와 일치한다</span>
+    </li>
+    <li>
+      <span class="badge badge--legend-open">? 미결</span>
+      <span>아직 결정되지 않았다. 같은 계열로 <span class="badge badge--open">? 보류</span> <span class="badge badge--open">? 미정</span> 을 쓴다</span>
+    </li>
+    <li>
+      <span class="swatch swatch--solid" style="border-left-width:7px;border-left-color:var(--done);" aria-hidden="true"></span>
+      <span><b>왼쪽 굵은 선</b> — 갈림 아래의 "어느 쪽으로 결론이 나도 살아남는 부분"</span>
+    </li>
+    <li>
+      <span class="badge">팀 확인 필요</span>
+      <span>위키가 직접 "팀 확인이 필요하다"고 적어 둔 항목</span>
+    </li>
+  </ul>
+  <p class="note">
+    상태는 <b>색만으로 구분하지 않는다.</b> 배지 텍스트와 테두리 형태(실선/파선)를 함께 봐야
+    같은 정보가 나온다 — 흑백 인쇄와 색각 이상 양쪽에서 읽히게 하기 위해서다.
+  </p>
+
+  <p class="reading-order">
+    처음 보는 사람은 <b>1 → 3 → 2 → 4</b> 순서를 권한다.
+    <span class="why">전체 흐름을 먼저 잡고(1), 무엇이 비어 있는지 확인한 뒤(3), 자세한 동작으로 들어가고(2), 마지막에 팀이 어떻게 이걸 굴리는지 본다(4).</span>
+  </p>
+</header>
+
+<!-- ======================================================================
+     네비게이션
+     ====================================================================== -->
+<nav class="toc" aria-label="다이어그램 바로가기">
+  <span class="toc-label">바로가기</span>
+  <a href="#d1">1. 제품 전체 흐름</a>
+  <a href="#d2">2. AI 설명이 만들어지는 과정</a>
+  <a href="#d3">3. 결정 지도</a>
+  <a href="#d4">4. Git WIKI 파이프라인</a>
+  <a href="#end">맺음말</a>
+</nav>
+
+<!-- ======================================================================
+     다이어그램 1 — 제품 전체 흐름
+     ====================================================================== -->
+<section id="d1" class="diagram-section">
+  <h2><span class="num">1.</span>제품 전체 흐름</h2>
+
+  <div class="commentary">
+    <p>
+      강사의 편집기에서 학생 화면까지 무엇이 어떤 순서로 흐르는지를 세로 4단으로 그렸다.
+      위에서 아래로 <b>강사 → 전달 계층 → 학생 브라우저</b>이고, 마지막 단이 그 옆으로 빠지는
+      <b>AI 호출 경로</b>다. 이 중 실제로 돌아가는 것은 맨 아래층 하나뿐이다 — 코드 방송은
+      v0.5.1로 구현이 끝나 실제 네트워크에서 검증됐고(<code>Stream_Lecture</code> 저장소, 커밋 3개),
+      그 위에 얹히는 것들은 설계 문서나 회의록으로만 존재한다.
+    </p>
+    <p>
+      이 그림에서 가장 중요한 자리는 가운데 <b>단 2</b>다. 전달 계층은 지금 <code>모순</code>
+      상태인데, 위키는 그 뿌리가 채널 선택(SSE냐 WebSocket이냐)이 아니라 <b>서버 위상</b>일
+      가능성이 높다고 적었다 — 강사 노트북의 확장이 곧 서버인가, 별도 "수업 서버"가 있는가.
+      한 자리의 기술 취향 문제가 아니라 그림 전체의 모양을 바꾸는 자리라는 뜻이다.
+      그래서 두 입장을 같은 크기·같은 서식으로 나란히 그렸고, 어느 쪽으로 결론이 나도
+      살아남는 부분은 아래에 따로 뽑아 뒀다.
+    </p>
+    <p>
+      곁가지인 전사 계층도 <code>모순</code>이다. 1차 후보가 셋 공존하는 데다 도입 자체가
+      보류됐다("이번 커밋은 미뤄두고 일단 MVP 제작해서 보고 그다음에"). 다만 후보와 무관하게
+      두 조사 문서가 독립적으로 같은 결론에 도달한 지점이 있어서, 그 부분만 실선 상자로
+      분리했다. 파선 상자 안의 내용을 확정 사실로 읽지 않는 것이 이 그림을 보는 유일한 요령이다.
+    </p>
+  </div>
+
+  <figure class="diagram">
+    <figcaption>강사 VS Code → 전달 계층(모순) → 학생 브라우저 / 곁가지: 전사 계층, AI 호출 경로</figcaption>
+    <div class="canvas-scroll">
+    <div class="canvas">
+
+      <!-- 단 1 — 강사 측 -->
+      <div class="tier">
+        <span class="tier-label">단 1 · 강사 측</span>
+        <div class="two-col">
+          <div class="box box--done">
+            <h4>강사 VS Code + 확장 <span class="badge badge--done">✓ v0.5.1</span></h4>
+            <p>강사가 평소처럼 코드를 쓰면 확장이 산출물 3개를 내보낸다.</p>
+            <div class="mini">
+              <h6>작업 폴더 트리</h6>
+              생성·삭제 실시간 반영. <b>비밀 파일 제외 기본 활성</b> —
+              <code>.env</code> <code>.git</code> <code>.venv</code> <code>node_modules</code>는
+              목록에도 안 보이고 전송도 안 된다.
+            </div>
+            <div class="mini">
+              <h6>활성 파일 전문 스냅샷</h6>
+              델타가 아니다. 갱신은 <code>throttleMs</code> 기본 <b>60ms</b>로 묶는다.
+              <p class="note" style="margin-top:6px">"메시지 하나가 유실돼도 다음 스냅샷이 화면을 복구한다." 델타는 유실·순서 역전 시 학생 화면이 영구히 어긋난다.</p>
+            </div>
+            <div class="mini">
+              <h6>파이썬 실행 출력</h6>
+              <code>runStart</code> / <code>output</code> / <code>runEnd</code>.
+              전용 Run 버튼, <code>input()</code> 동작, 인터프리터 자동 탐지.
+            </div>
+          </div>
+
+          <div class="box box--open">
+            <h4>강사 마이크 <span class="badge badge--open">? 도입 보류</span></h4>
+            <p>핀 마이크 또는 헤드셋.</p>
+            <p class="note">
+              VAD는 화자 구분이 아니므로 <b>학생 목소리 혼입은 마이크로 해결</b>한다.
+              마이크가 없는 강의실 세팅은 "쓸 거면 설치하라고 해야지"로 정리됐으나
+              요구 장비 목록이 문서화되지 않았다.
+            </p>
+            <p class="note">이 상자 전체가 아래 전사 계층의 도입 보류에 묶여 있다.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-arrow" aria-hidden="true"></div>
+
+      <!-- 단 2 — 전달 계층 + 곁가지 전사 -->
+      <div class="tier">
+        <span class="tier-label">단 2 · 전달 계층 — 이 포스터에서 가장 중요한 자리</span>
+        <div class="branch-row">
+
+          <div class="branch-main">
+            <div class="box box--split">
+              <div class="split-head">
+                <span class="badge badge--conflict">⚠ 모순</span>
+                <h4>학생 전달 채널과 서버 위상</h4>
+              </div>
+              <div class="split-body">
+                <div class="stance">
+                  <h5>입장 1 — SSE + 확장이 곧 서버</h5>
+                  <ul>
+                    <li>강사 노트북에서 <b>평문 HTTP 서버</b>를 띄운다</li>
+                    <li>정적 학생 페이지 · 실시간 스트림 · <code>GET /api/file</code>을 <b>같은 origin</b>에서 서빙</li>
+                    <li>방송은 단방향이므로 SSE가 맞다 — 외부 의존성이 없고 관리할 상태가 적다</li>
+                    <li>끊기면 브라우저가 알아서 재접속한다</li>
+                    <li>현재 구현(v0.5.1)이 이 방식이며 실제 네트워크에서 검증됐다</li>
+                    <li>한계를 인지한 채 유지: "학생들이 선생님한테 질문하도록 하고 싶다 할 때 통신 규격을 다시 바꿔야 한다"</li>
+                  </ul>
+                  <p class="stance-src">
+                    근거: 설계 문서 §3.3 (김태훈, <code>a5b60b8</code>) + v0.5.1 구현 + 2차 회의 발표<br>
+                    <code>WIKI/Concept/broadcast-transport-choice.md</code>
+                  </p>
+                </div>
+                <div class="stance">
+                  <h5>입장 2 — WebSocket 통일</h5>
+                  <ul>
+                    <li>별도 <b>"수업 서버"</b>를 전제한다 (마이크 오디오를 STT로 중계하는 서버)</li>
+                    <li>교사 측 데이터 수집과 학생 측 이벤트 수신을 <b>모두 WebSocket으로 통일</b></li>
+                    <li>이미 WebSocket 연결·이벤트 처리 구조가 있으므로 학생 전달만을 위한 별도 단방향 연결을 추가하지 않는다</li>
+                    <li>모든 이벤트에 <code>sessionId</code> / <code>sequence</code> / <code>timestamp</code></li>
+                    <li>재접속 시 <code>sequence</code> 이후분을 요청, 차이가 크면 <code>file.snapshot</code> 재전송</li>
+                    <li>SSE로 적혀 있던 데이터 흐름을 <b>의도적으로 고쳐</b> WebSocket으로 바꾼 커밋이다 (<code>e84427f</code>, 8/5 18:04)</li>
+                  </ul>
+                  <p class="stance-src">
+                    근거: 비교 문서 "WebSocket 통신 결정" 절 (김한솔, <code>e84427f</code>)<br>
+                    <code>WIKI/Concept/broadcast-transport-choice.md</code>
+                  </p>
+                </div>
+              </div>
+              <p class="note">
+                <b>얽힌 전제 — 서버가 어디에 있는가.</b> 두 입장은 서버 위상부터 다르게 그린다.
+                SSE 안은 강사 노트북의 확장이 곧 서버(LAN)이고, WebSocket 안은 별도 수업 서버를
+                상정한다. <b>전송 방식 합의는 서버 위상 합의와 함께 이루어져야 한다.</b>
+              </p>
+              <p class="note">
+                <b>해소 조건(위키 기록 그대로).</b> 커밋 시각상 WebSocket 문서가 나중이지만
+                설계 문서는 갱신되지 않았고, 구현은 SSE다. 어느 한쪽 Source가 갱신되어 두 문서가
+                같은 결정을 가리키면 다음 빌드에서 <code>합의됨</code>으로 되돌아간다.
+                합의는 사람이 <code>Source/</code>에서 한다.
+              </p>
+              <p class="note">
+                <b>수업 서버가 존재한다면 어디서 도는가</b> — 위키의 WebSocket 입장은 별도 수업
+                서버를 전제하지만 호스팅 위치를 적지 않는다. <span class="badge badge--open">? 미정</span>
+              </p>
+            </div>
+
+            <div class="box box--agreed" style="margin-top:14px">
+              <h4>어느 쪽으로 결론이 나도 살아남는 것 — 양쪽 공통</h4>
+              <ul>
+                <li>학생 약 <b>30명</b> · 같은 WiFi(LAN) · <code>&lt;강사-IP&gt;:3000</code>
+                  <span style="color:var(--ink-2)">(평문 HTTP, 포트 3000 — 스킴은 외부 참조 0 규칙 때문에 분리해 적었다)</span></li>
+                <li>설치·로그인 불필요, 전부 <b>읽기 전용</b></li>
+                <li><b>mDNS가 아니라 IP + URL 안내</b> — 학교 네트워크는 멀티캐스트를 자주 막는다</li>
+                <li>선택적 접속 코드 (<b>인증이 아님</b>)</li>
+              </ul>
+              <p class="note">
+                배포 함정: Windows 방화벽 공용 네트워크 허용 · VPN/다중 NIC의 엉뚱한 IP 안내 ·
+                WiFi 클라이언트 격리(격리 네트워크에서는 접근 자체가 불가 — 핫스팟이나 전용 공유기).
+              </p>
+            </div>
+          </div>
+
+          <svg class="elbow" width="52" height="26" viewBox="0 0 52 26" aria-hidden="true">
+            <path d="M2 13 H36" fill="none" stroke="currentColor" stroke-width="2"></path>
+            <path d="M50 13 L36 7 L36 19 Z" fill="currentColor"></path>
+          </svg>
+
+          <div class="branch-side">
+            <div class="box box--split">
+              <div class="split-head">
+                <span class="badge badge--conflict">⚠ 모순</span>
+                <h4>곁가지 · 전사 계층 — 1차 후보 3안 공존</h4>
+              </div>
+              <p style="font-size:13px;margin-bottom:8px">
+                강사 마이크에서 나온 화살표가 여기로 들어온다. 세 후보 중 어느 것도 굵게 하지 않는다.
+              </p>
+              <div class="split-body">
+                <div class="stance">
+                  <h5>Deepgram Nova-3</h5>
+                  <ul>
+                    <li>단어별 시간·신뢰도 — 발화-코드 시점 연결의 근거</li>
+                    <li><code>is_final</code> / <code>speech_final</code> 구분</li>
+                    <li>WebSocket 중계 용이 · Keyterm Prompting</li>
+                    <li>스트리밍 $0.29/h, $200 크레딧</li>
+                  </ul>
+                  <p class="stance-src">근거: 비교 문서 (김한솔)<br><code>WIKI/Topic/speech-to-text-toolchain.md</code></p>
+                </div>
+                <div class="stance">
+                  <h5>Azure Speech</h5>
+                  <ul>
+                    <li>"가장 안전한 게 마이크로소프트 애저 스피치"</li>
+                    <li>클로바 스피치는 5분마다 재접속 필요 — 50분 수업에 부적합</li>
+                    <li>OpenAI Realtime은 세션 60분 한도라 연장 시 위험</li>
+                  </ul>
+                  <p class="stance-src">근거: 2차 회의 조사 발표 (황희성)<br><code>WIKI/Topic/speech-to-text-toolchain.md</code></p>
+                </div>
+                <div class="stance">
+                  <h5>OpenAI Realtime</h5>
+                  <ul>
+                    <li>60분 한도를 "45분에 상태 점검, 필요 시 세션 교체"로 운영</li>
+                    <li>WebRTC + 백엔드 임시 토큰(client secret) 인증</li>
+                    <li>server VAD · 노이즈 감소 · <code>keywords</code>/<code>prompt</code> 힌트</li>
+                    <li>비용 50분당 약 $0.85</li>
+                  </ul>
+                  <p class="stance-src">근거: 구현 가이드 (황희성)<br><code>WIKI/Topic/speech-to-text-toolchain.md</code></p>
+                </div>
+              </div>
+              <p class="note">
+                <span class="badge badge--open">? 도입 자체 보류</span>
+                2차 회의 말미에 "전사가 꼭 필요할까"가 제기됐고,
+                <b>"이번 커밋은 미뤄두고 일단 MVP 제작해서 보고 그다음에"</b>로 정리됐다.
+                즉 현재 상태는 <b>후보 3안 공존 + 결정 보류</b>다.
+              </p>
+              <p class="note">
+                한국어 정확도는 공식 문서만으로 비교 불가 — 같은 강의 녹음으로
+                CER/WER·코드 용어 인식률·지연 p50/p95·발화 종료 정확도·연결 안정성·비용을
+                실측 비교한 뒤 정한다는 데 문서들이 일치한다.
+              </p>
+            </div>
+
+            <div class="box box--agreed" style="margin-top:14px">
+              <h4>후보와 무관하게 합의된 것</h4>
+              <ul>
+                <li><b>강사 음성은 1회만 전사한다</b> — 학생마다 STT 세션을 만들지 않는다.
+                  서버가 전사 결과를 학생 전체에 방송한다. <b>STT 비용이 학생 수에 비례하지 않게 하는 구조적 결정</b></li>
+                <li>임시(partial) 자막과 확정 결과를 구분하고, <b>확정만 영구 저장</b></li>
+                <li>개인 LLM 호출은 <b>확정 발화 시점에만</b> — 임시 자막마다 호출 금지</li>
+                <li>수업 전 마이크 테스트 중에는 세션을 시작하지 않는다 (비용)</li>
+              </ul>
+              <div class="box box--open" style="margin-top:10px">
+                <h5>저장 4테이블 <span class="badge badge--open">? 보류</span></h5>
+                <p style="font-size:12.5px;margin-bottom:4px">
+                  <code>classes</code> / <code>code_versions</code> /
+                  <code>transcripts</code> / <code>ai_explanations</code>.
+                  발화 이벤트는 도착 순서가 보장되지 않으므로 <code>item_id</code>와 자체
+                  <code>sequence</code>로 순서를 관리한다.
+                </p>
+                <p class="note" style="margin-top:4px">
+                  이 구조는 STT 후보 중 하나의 구현 가이드에서 온 것이고, <b>전사 도입 자체가 보류</b>다.
+                  소유자가 정해지지 않았으므로 작게, 전사 계층 안쪽에 둔다.
+                </p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 단 2 아래 — 이벤트 어휘 -->
+      <div class="box" style="margin-top:16px">
+        <h4>단 2 아래 · 공통 수업 원본의 이벤트 어휘</h4>
+        <p class="chip-row">
+          <span class="chip">transcript.partial</span>
+          <span class="chip">transcript.final</span>
+          <span class="chip">code.patch</span>
+          <span class="chip">code.unit.completed</span>
+          <span class="chip">file.snapshot</span>
+          <span class="chip">session.ended</span>
+        </p>
+        <p class="note">
+          서버가 관리하는 것은 개인화 이전의 <b>공통 수업 원본</b>이다. 학생 화면이 여기에
+          자기 프로필을 더해 개인화된 설명을 만든다.
+          <code>code.unit.completed</code>(완성된 AST 문장·블록·함수)는 다이어그램 2의 설명 단위와 맞물린다.
+        </p>
+      </div>
+
+      <div class="flow-arrow" aria-hidden="true"></div>
+
+      <!-- 단 3 — 학생 브라우저 -->
+      <div class="tier">
+        <span class="tier-label">단 3 · 학생 브라우저</span>
+        <div class="student-split">
+          <div class="box box--done">
+            <h4>왼쪽 — 코드 뷰 <span class="badge badge--done">✓ v0.5.1</span></h4>
+            <ul>
+              <li>줄 번호 · 현재 줄 · 강사 선택 하이라이트</li>
+              <li>출력 콘솔 · 접속자 수 · 다운로드</li>
+              <li><b>Follow 모드</b> (기본 ON, 학생이 다른 파일을 열면 화면 분할)</li>
+              <li>고정(Pin)</li>
+              <li><b>오프라인 문법 강조</b> — highlight.js 내장, CDN 의존 없음</li>
+            </ul>
+            <div class="box box--open" style="margin-top:10px">
+              <h5>실시간 자막 표시 <span class="badge badge--open">? 미정</span></h5>
+              <p style="font-size:12.5px;margin-bottom:0">
+                1차 기획 회의는 "선생님의 말을 굳이 표시할 필요가 없다"로 기울었으나,
+                이후 두 문서는 모두 실시간 자막 표시를 포함한다.
+                <b>명시적 결정 기록이 없어 조용히 갈라져 있다.</b>
+              </p>
+            </div>
+          </div>
+
+          <div class="box box--design">
+            <h4>오른쪽 — AI 패널 <span class="badge badge--design">설계 완료 · 미착수</span></h4>
+            <ul>
+              <li><b>위쪽 타임라인</b> — 어느 파일에서 무엇을 했고 왜 옮겼는지</li>
+              <li><b>아래쪽 코드 카드</b> — 클릭하면 펼쳐진다</li>
+              <li><b>파일별 탭이 아니라 하나의 시간순 피드.</b> 파일 전환은 피드 안의 구분 표시로:
+                <span class="chip">↪ utils.py로 이동</span> <span class="chip">↩ main.py로 복귀</span></li>
+              <li>하단 <b>프롬프트 창</b>으로 추가 질문</li>
+            </ul>
+            <p class="note note--check">
+              <span class="badge">팀 확인 필요</span>
+              <b>Follow 모드와 AI 피드의 상호작용.</b> 학생이 Follow를 끄고 다른 파일을 보는
+              동안에도 피드는 강사 세션을 추적한다 — 피드는 파일별 주석기가 아니라 수업의
+              기록이기 때문이다. 다만 그 사실이 시각적으로 명백해야 하며, 아니면
+              <b>학생은 버그로 받아들인다.</b>
+            </p>
+          </div>
+        </div>
+
+        <div class="box profile-strip">
+          <h4>아래 걸쳐서 — 학생 프로필</h4>
+          <p style="margin-bottom:0">
+            <code>localStorage</code> · 계정 없음 · <b>서버로 올리지 않는다.</b>
+            자가 신고로 수준·선호를 입력한다. 이것이 다이어그램 2의 컨텍스트 첫 번째 계층이 된다.
+          </p>
+        </div>
+
+        <div class="two-col" style="margin-top:14px">
+          <div class="box">
+            <h4>각주 · 우아한 저하</h4>
+            <p style="margin-bottom:0">
+              <b>코드 방송은 항상 살아 있고 AI 패널만 degrade한다.</b> 가장 위험한 경우는
+              강의실 전체가 외부 차단인 상황 — 전원 오프라인, 사실상 AI 기능 없음.
+              학교 네트워크 정책은 통제 밖이므로 구현 전 검증 1순위다.
+            </p>
+          </div>
+          <div class="box">
+            <h4>각주 · 평문 HTTP의 대가</h4>
+            <ul style="margin-bottom:0">
+              <li><code>navigator.clipboard</code>를 쓸 수 없다</li>
+              <li>WebGPU가 없다 → <b>브라우저 내 로컬 LLM(WebLLM) 경로 기각</b>
+                (모델 크기 0.7~4GB와 품질 문제까지 겹친다)</li>
+              <li>다운로드는 영향 없다</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-arrow" aria-hidden="true">
+        <span class="flow-label">AI 패널에서 밖으로</span>
+      </div>
+
+      <!-- 단 4 — AI 호출 경로 -->
+      <div class="tier">
+        <span class="tier-label">단 4 · AI 호출 경로 — 최우선 미결</span>
+        <div class="box box--open">
+          <h4>LLM 호출 경로와 API 키 <span class="badge badge--open">? 미결</span></h4>
+          <p>위키가 "자주 뒤섞인다"고 명시한 두 축을 분리해서 그린다.</p>
+          <table class="axis-table">
+            <thead>
+              <tr><th scope="col">축</th><th scope="col">상태</th><th scope="col">그림</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">① 누가 프롬프트를 조립하는가</th>
+                <td><b>학생 브라우저로 확정</b></td>
+                <td>실선 — 개인화는 전적으로 이 축의 문제다</td>
+              </tr>
+              <tr>
+                <th scope="row">② 요청이 어디서 밖으로 나가는가</th>
+                <td><b>미결</b></td>
+                <td>파선 3갈래 — 보안과 운영만 놓고 판단하면 된다</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="three-col">
+            <div class="stance">
+              <h5>브라우저 직접 호출 (BYOK)</h5>
+              <ul>
+                <li>키가 <b>클라이언트 JS에 노출</b></li>
+                <li>학생 인터넷 필요</li>
+                <li>비용 통제 / 강사 감독 불가</li>
+                <li>tier 캐싱 불가</li>
+                <li>구현 비용 낮음</li>
+              </ul>
+              <p class="stance-src">
+                2차 회의 방향 (김태훈): "각자 자기 학생들이 API 키 입력해가지고"<br>
+                <code>WIKI/Concept/llm-call-path-and-api-key.md</code>
+              </p>
+            </div>
+            <div class="stance">
+              <h5>강사 확장 중계</h5>
+              <ul>
+                <li>키가 <b>강사 노트북에만</b></li>
+                <li>학생 인터넷 불필요</li>
+                <li>상한·차단·열람 가능</li>
+                <li>tier 캐싱 가능</li>
+                <li><code>POST /api/ask</code> 라우트 1개</li>
+              </ul>
+              <p class="stance-src">
+                설계 문서의 권고<br>
+                <code>WIKI/Concept/llm-call-path-and-api-key.md</code>
+              </p>
+            </div>
+            <div class="stance">
+              <h5>단기 토큰 <span class="badge">팀 확인 필요</span></h5>
+              <ul>
+                <li>강사 확장이 <b>짧은 수명의 토큰만 발급</b></li>
+                <li>호출 자체는 학생 브라우저가 직접</li>
+                <li>중계의 키 안전 + 직접 호출의 부하 분산</li>
+                <li>LLM 제공사 지원 여부 <b>확인 필요</b></li>
+              </ul>
+              <p class="stance-src">
+                파이프라인 제안 — Source에 없다. 페이지 상태가 <code>검토중</code>인 이유<br>
+                <code>WIKI/Concept/llm-call-path-and-api-key.md</code>
+              </p>
+            </div>
+          </div>
+
+          <div class="two-col" style="margin-top:14px">
+            <blockquote class="quote">
+              <p>"키 노출은 트레이드오프가 아니라 <b>실패 모드</b>다."</p>
+              <p style="font-size:13px;color:var(--ink-2);margin-bottom:6px">
+                브라우저 JS의 키는 개발자 도구로 즉시 추출되고, 대상이 "코딩을 배우는 학생 30명"이면
+                유출은 가능성이 아니라 <b>시간 문제</b>다.
+              </p>
+              <span class="src">설계 문서의 판정 — WIKI/Concept/llm-call-path-and-api-key.md</span>
+            </blockquote>
+            <div class="box">
+              <h4>비용 — 호출 수가 학생 수에 비례한다</h4>
+              <p>
+                학생별 독립 실행이므로 수업 1회(50분)에 <b>3,000~6,000회</b>로 추정된다.
+                공용 1회 호출이면 100~200회다.
+              </p>
+              <p class="note" style="margin-bottom:0">
+                완화안 <b>tier 버킷화</b>는 호출을 1/10로 줄이지만, 캐싱 때문에 <b>중계가 사실상
+                전제</b>가 된다 — 즉 비용 결정이 축 ②의 결정에 묶여 있다.
+                소규모(5명) 실측이 구현 전 검증 항목이다.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    </div>
+  </figure>
+
+  <footer class="evidence">
+    <b>근거 위키 페이지</b>
+    <ul>
+      <li>WIKI/Topic/live-code-broadcast.md</li>
+      <li>WIKI/Topic/ai-explanation-assistant.md</li>
+      <li>WIKI/Topic/speech-to-text-toolchain.md</li>
+      <li>WIKI/Topic/live-coding-lecture-assistant.md</li>
+      <li>WIKI/Concept/broadcast-transport-choice.md</li>
+      <li>WIKI/Concept/llm-call-path-and-api-key.md</li>
+      <li>WIKI/Concept/transcript-code-linking.md</li>
+    </ul>
+  </footer>
+</section>
+
+<!-- ======================================================================
+     다이어그램 2 — AI 설명 한 장이 만들어지는 과정
+     ====================================================================== -->
+<section id="d2" class="diagram-section">
+  <h2><span class="num">2.</span>AI 설명 한 장이 만들어지는 과정</h2>
+
+  <div class="commentary">
+    <p>
+      설명 카드 한 장이 학생 화면에 뜨기까지 무엇이 일어나는지를 왼쪽에서 오른쪽으로 늘어놓았다.
+      <b>트리거 → 컨텍스트 6계층 → 설명 카드 → 세션 맥락 → 검증</b>. 다이어그램 1의 "AI 패널"
+      상자 하나를 확대한 것이라고 보면 된다. 이 파이프라인 전체가 아직 미착수이고, 위키에는
+      설계로만 존재한다.
+    </p>
+    <p>
+      이 그림의 핵심은 트리거가 "키 입력"이 아니라 <b>의미 단위</b>라는 것이다. 약 1.5초
+      디바운스에 더해 <b>코드가 문법적으로 파싱될 때만</b> 호출한다. 이것이 가능한 이유는
+      <b>지연이 허용되기 때문</b>이다 — 설명이 코드보다 3~5초 늦어도 되는데, 그 설명을 읽는
+      학생은 정의상 실시간으로 강사를 따라가고 있지 않기 때문이다. 이 재정의가 그림 전체를
+      정당화한다.
+    </p>
+    <p>
+      2단계의 컨텍스트 6계층은 <b>갱신 주기가 서로 다르다</b>는 점이 요점이다. 매 호출에 전부
+      새로 넣는 것이 아니라 세션 내 고정 · 세션당 1회 · 설명 5개마다 · 매 호출로 나뉘어 있다.
+      프로젝트 지도가 파일 전환 문제를 풀고, 롤링 요약이 토큰 제곱 증가를 막는다.
+      이 두 각주가 6계층 표를 읽는 열쇠다.
+    </p>
+    <p>
+      마지막 5단계는 이 포스터의 세 번째 갈림 자리다. 검증을 <b>설명마다 전면</b>으로 할 것인가,
+      <b>세션 종료 시 1회</b>로 좁힐 것인가. 위키는 두 입장이 애초에 대상이 다를 수도 있다고
+      적어 뒀지만(사실 검증 대 수업 점검) 결론을 내리지 않았다. 이 포스터도 내리지 않는다.
+    </p>
+  </div>
+
+  <figure class="diagram">
+    <figcaption>트리거 → 프롬프트 컨텍스트 6계층 → 설명 카드·범위 4단계 → 세션 맥락 → 검증(모순)</figcaption>
+    <div class="canvas-scroll">
+    <div class="canvas">
+      <div class="pipeline">
+
+        <!-- 1단계 -->
+        <div class="stage stage--chained">
+          <span class="stage-num">1단계</span>
+          <div class="box box--design">
+            <h4>트리거 <span class="badge badge--design">설계 완료 · 미착수</span></h4>
+            <ul>
+              <li>약 <b>1.5초 디바운스</b></li>
+              <li>+ <b>코드가 문법적으로 파싱될 때만</b> — 파이썬이면 <code>ast.parse()</code> 통과 여부가
+                "설명할 가치가 있는 온전한 상태"의 저렴한 대리 지표</li>
+              <li>미완성 코드(<code>if (score &gt;=</code>)는 <b>대기</b></li>
+              <li>사소한 수정이면 새 카드 대신 <b>기존 카드 갱신</b></li>
+              <li>교사가 말로 지목하면 그 범위를 <b>자동 판단보다 우선</b></li>
+              <li>응답은 스트리밍으로 점진 렌더링</li>
+            </ul>
+            <p class="note">
+              키 입력마다 호출하면 미완성 코드를 설명하게 되고 비용이 약 <b>10배</b>가 된다.
+            </p>
+            <p class="note">
+              <b>지연 허용 3~5초</b> — 그 설명을 읽는 학생은 정의상 실시간으로 강사를 따라가고
+              있지 않기 때문이다. 이 재정의가 의미 단위 트리거를 정당화한다.
+            </p>
+          </div>
+        </div>
+
+        <!-- 2단계 -->
+        <div class="stage stage--chained">
+          <span class="stage-num">2단계</span>
+          <div class="box box--design">
+            <h4>프롬프트 컨텍스트 6계층</h4>
+            <p style="font-size:12.5px;color:var(--ink-2)">
+              프롬프트는 <b>학생 브라우저에서</b> 조립한다. (호출 경로는 다이어그램 1 단 4 참고)
+            </p>
+            <div class="ctx-layer">
+              <span><span class="ctx-name">학생 프로필</span> (수준·선호)<span class="ctx-src">localStorage</span></span>
+              <span class="badge">세션 내 고정</span>
+            </div>
+            <div class="ctx-layer">
+              <span><span class="ctx-name">프로젝트 지도</span> (트리 + 1줄 요약)<span class="ctx-src">tree 메시지</span></span>
+              <span class="badge">세션당 1회</span>
+            </div>
+            <div class="ctx-layer">
+              <span><span class="ctx-name">롤링 요약</span> (~200자)<span class="ctx-src">브라우저 메모리</span></span>
+              <span class="badge">설명 5개마다</span>
+            </div>
+            <div class="ctx-layer">
+              <span><span class="ctx-name">최근 설명 2~3개 원문</span><span class="ctx-src">브라우저 메모리</span></span>
+              <span class="badge">매 호출</span>
+            </div>
+            <div class="ctx-layer">
+              <span><span class="ctx-name">활성 파일 전문 + 변경 범위</span><span class="ctx-src">active 메시지</span></span>
+              <span class="badge">매 호출</span>
+            </div>
+            <div class="ctx-layer">
+              <span><span class="ctx-name">최근 실행 출력</span><span class="ctx-src">output 메시지</span></span>
+              <span class="badge">매 호출</span>
+            </div>
+            <p class="note">
+              <b>프로젝트 지도가 파일 전환 문제를 푼다</b> — <code>utils.py</code>만 봐도
+              <code>main.py</code>가 import하는 헬퍼임을 안다.
+            </p>
+            <p class="note">
+              <b>롤링 요약이 토큰 제곱 증가를 막는다</b> — 매 호출에 전체 히스토리를 넣으면
+              50분 수업 동안 토큰이 제곱으로 늘어난다.
+            </p>
+            <p class="note">
+              강사가 방금 일으킨 트레이스백은 수업에서 교육 가치가 가장 높은 순간이다.
+              방송 계층이 이미 내려보내는 실행 출력을 넣는 연결 비용은 사실상 0이다.
+            </p>
+          </div>
+        </div>
+
+        <!-- 3단계 -->
+        <div class="stage stage--chained">
+          <span class="stage-num">3단계</span>
+          <div class="box box--design">
+            <h4>설명 카드와 범위 4단계</h4>
+            <blockquote class="quote" style="margin-top:0">
+              <p>"기본 설명 범위는 '한 줄'이 아니라 <b>'완성된 문장(statement) 또는 작은 블록'</b>으로 한다."</p>
+              <span class="src">WIKI/Concept/code-block-level-explanation.md</span>
+            </blockquote>
+            <ol class="steps">
+              <li><b>1. 문장</b> — 변수 선언, 함수 호출, 반환문<span class="when">자동 (기본 카드)</span></li>
+              <li><b>2. 블록</b> — <code>if</code>·<code>for</code>·<code>try</code> 전체<span class="when">자동 (기본 카드)</span></li>
+              <li><b>3. 함수·클래스</b> — 정의 전체: 목적·입출력·단계<span class="when">클릭 시</span></li>
+              <li><b>4. 파일·프로젝트</b> — 다른 함수·파일과의 관계<span class="when">추가 질문 시</span></li>
+            </ol>
+            <p class="note">
+              줄 수와 의미 단위는 일치하지 않는다 — 두 줄이지만 하나의 문장
+              (<code>const message =</code> ⏎ <code>name + "...";</code>), 한 줄이지만 두 문장
+              (<code>let width = 10; let height = 20;</code>).
+            </p>
+            <p class="note">
+              기술적 전제는 <b>AST</b>다. 코드를 줄이 아니라 문법 구조로 나눠주므로 완성된 최소
+              의미 단위와 상위 블록을 기계적으로 찾을 수 있다. <b>Tree-sitter</b>가 후보 기술이다.
+            </p>
+          </div>
+        </div>
+
+        <!-- 4단계 -->
+        <div class="stage">
+          <span class="stage-num">4단계</span>
+          <div class="box box--design">
+            <h4>세션 맥락</h4>
+            <ul>
+              <li><b>AI 세션은 하나만.</b> 파일별 기록은 그 안에서 독립적으로 남긴다</li>
+              <li>파일 전환으로 깨지는 것은 코드 맥락이 아니라 <b>수업 서사</b>(지금까지 무엇을 가르쳤는가)다</li>
+              <li>세션 종료는 자연히 구분되지 않으므로 <b>명시적 "수업 끝" 버튼</b></li>
+            </ul>
+            <div class="mini">
+              <h6>종료 버튼을 누르면 두 가지가 일어난다</h6>
+              ① 세션 요약("오늘 배운 내용") &nbsp;② <b>검증 1회</b> → 5단계로
+            </div>
+            <p class="note">
+              타임라인은 동시에 세션 유지의 시각 신호다: "타임라인이 찍히는 것 자체가 얘가
+              여기서부터 여기까지는 이해하고 있다를 보여주는 것"(김태훈).
+            </p>
+          </div>
+        </div>
+
+        <!-- 5단계 -->
+        <div class="stage stage--wide">
+          <span class="stage-num">5단계</span>
+          <div class="box box--split">
+            <div class="split-head">
+              <span class="badge badge--conflict">⚠ 모순</span>
+              <h4>검증을 언제, 얼마나 하는가</h4>
+            </div>
+            <div class="split-body">
+              <div class="stance">
+                <h5>입장 1 — 설명마다 전면 검증</h5>
+                <p style="font-size:12.5px">
+                  원본 코드 → AST 분석 → 객관적 사실 추출(AST Fact Extractor) → 설명 생성 LLM
+                  → 규칙 기반·AST 기반 검증 → 판단이 어려운 것만 검증용 LLM →
+                  <b>PASS / REVIEW / FAIL</b>
+                </p>
+                <ul>
+                  <li><b>규칙 기반을 먼저</b> — 연산자가 <code>Add</code>인데 설명에 "곱한다"가 있으면 LLM 없이도 모순 판정</li>
+                  <li><b>주장 분해</b> — <code>supported</code> / <code>contradicted</code> / <code>unsupported</code>, 빠진 핵심은 <code>missing_facts</code></li>
+                  <li>자유 문장이 아니라 <b>JSON Schema</b>로 받는다</li>
+                  <li>생성 LLM과 검증 LLM 분리 · 정적으로 판단 안 되는 주장은 Sandbox 실행 검증</li>
+                  <li>초기 범위는 Python 한 언어</li>
+                </ul>
+                <p class="stance-src">
+                  근거: 검증 설계 문서 (이지수, <code>128e361</code>).
+                  단, 문서 스스로 리스크에 <b>"과연 검증이 필요한것인가 과도한 API 호출 비용발생"</b>을 적어 두었다<br>
+                  <code>WIKI/Topic/explanation-validation.md</code>
+                </p>
+              </div>
+              <div class="stance">
+                <h5>입장 2 — 세션 종료 시 1회</h5>
+                <p style="font-size:12.5px">
+                  <b>"검증까지 필요한 문제인가"</b> — 마음에 안 들면 학생이 다시 물어보면 된다.
+                </p>
+                <ul>
+                  <li>검증 버튼을 따로 두지 않고 <b>종료 버튼에 검증을 포함</b></li>
+                  <li>종료 시 요약과 함께 <b>1회 점검</b></li>
+                  <li>점검 항목: 수준에 맞게 답했는가, 학생이 수업을 따라왔는가</li>
+                  <li>"한 문장마다 검증하는 것보다는"(김한솔)</li>
+                </ul>
+                <p class="stance-src">
+                  근거: 2차 기획 회의 (김태훈·이지수·김한솔, <code>a5b60b8</code>)<br>
+                  <code>WIKI/Topic/explanation-validation.md</code>
+                </p>
+              </div>
+            </div>
+            <p class="note">
+              두 입장은 <b>대상이 다르다고 볼 수도 있다</b>(사실 검증 대 수업 점검). 전면
+              파이프라인의 용도가 사라진 것일 수도 있다. <b>합의는 사람이 <code>Source/</code>에서 한다.</b>
+            </p>
+            <details>
+              <summary>어느 쪽이든 남는 전제 (접기)</summary>
+              <ul style="font-size:13px;margin-bottom:0">
+                <li><b>AI는 언젠가 반드시 틀린 설명을 내보낸다</b> — 검증 시스템이 필요한 이유 자체는 다투어지지 않았다.</li>
+                <li><b>수준 적합성도 검증 대상</b> — 사실이 맞는지만이 아니라 학습자 수준에 맞는지도 본다.
+                  개인화 프로필이 검증의 기준값이 된다.</li>
+                <li><b>파인튜닝은 마지막 최적화</b> — 프롬프트·Few-shot·규칙·정적 분석·실행 검증으로 시작하고,
+                  평가 데이터가 쌓인 뒤에만 고려한다.</li>
+                <li>브라우저 직접 호출 구조에서는 <b>강사가 무엇이 나갔는지 볼 수도 고칠 수도 없다</b> —
+                  검증 논쟁이 다이어그램 1 단 4의 호출 경로 결정과 얽히는 지점.</li>
+              </ul>
+            </details>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    </div>
+  </figure>
+
+  <footer class="evidence">
+    <b>근거 위키 페이지</b>
+    <ul>
+      <li>WIKI/Topic/ai-explanation-assistant.md</li>
+      <li>WIKI/Topic/explanation-validation.md</li>
+      <li>WIKI/Concept/code-block-level-explanation.md</li>
+      <li>WIKI/Concept/lecture-session-context.md</li>
+      <li>WIKI/Concept/realtime-annotation-vs-prompting.md</li>
+      <li>WIKI/Concept/transcript-code-linking.md</li>
+    </ul>
+  </footer>
+</section>
+
+<!-- ======================================================================
+     다이어그램 3 — 결정 지도
+     ====================================================================== -->
+<section id="d3" class="diagram-section">
+  <h2><span class="num">3.</span>결정 지도 — 무엇이 합의됐고, 무엇이 갈라졌고, 무엇이 비었는가</h2>
+
+  <div class="commentary">
+    <p>
+      앞의 두 그림이 "어떻게 동작하는가"라면 이 그림은 <b>"지금 어디까지 정해졌는가"</b>다.
+      이 포스터에서 <b>단독으로도 성립하도록 만든 유일한 절</b>이니, 회의 중에 시간이 없으면
+      여기만 봐도 현황이 나온다.
+    </p>
+    <p>
+      요점은 네 층의 <b>온도차</b>다. 코드 방송만 실제로 돌아가고, AI 설명은 설계만 있고,
+      전사는 보류, 검증은 논쟁 중이다. 이 온도차가 산문에서는 흩어져 보이지 않는다.
+      각 층의 "비어 있는 것" 칸이 다음에 무엇을 결정해야 하는지를 가리킨다.
+    </p>
+    <p>
+      아래 열린 질문 7건은 <code>WIKI/_meta/hot.md</code>와
+      <code>WIKI/_meta/build-logs/build_16_f4e4cf3.md</code>의 목록을 <b>순서까지 그대로</b>
+      옮긴 것이다. 순서를 바꾸지 않은 이유는 위키가 매긴 순서 자체가 정보이기 때문이다.
+    </p>
+    <p>
+      결정 지도가 우울해 보이지 않도록, 이미 단단한 것을 같은 화면 오른쪽에 뒀다.
+      비어 있는 칸이 많다는 것과 제품의 정체성이 흔들린다는 것은 다른 얘기다.
+    </p>
+  </div>
+
+  <figure class="diagram">
+    <figcaption>층 4개의 신호등 표 + 열린 질문 7건 + 제품 정체성</figcaption>
+    <div class="canvas-scroll">
+    <div class="canvas">
+
+      <div class="map-grid">
+        <div class="map-row map-row--done">
+          <h4>코드 방송 <span class="badge badge--done">✓ 구현 완료 v0.5.1</span></h4>
+          <p class="state">실제 네트워크에서 검증된 유일한 층</p>
+          <p class="empty">비어 있는 것: <b>전송 방식·서버 위상이 <code>모순</code></b></p>
+          <p class="evidence-inline">WIKI/Topic/live-code-broadcast.md</p>
+        </div>
+        <div class="map-row map-row--design">
+          <h4>AI 설명 패널 <span class="badge badge--design">설계 완료 · 구현 미착수</span></h4>
+          <p class="state">역할 3가지·트리거·컨텍스트·비용까지 문서로는 끝났다</p>
+          <p class="empty">비어 있는 것: <b>LLM 호출 경로가 최우선 미결</b></p>
+          <p class="evidence-inline">WIKI/Topic/ai-explanation-assistant.md</p>
+        </div>
+        <div class="map-row map-row--open">
+          <h4>음성 전사 <span class="badge badge--open">? 조사 2건 · 도입 보류</span></h4>
+          <p class="state">"MVP 먼저"로 이번 커밋에서는 미뤄졌다</p>
+          <p class="empty">비어 있는 것: <b>1차 후보 3안 공존</b></p>
+          <p class="evidence-inline">WIKI/Topic/speech-to-text-toolchain.md</p>
+        </div>
+        <div class="map-row map-row--conflict">
+          <h4>설명 검증 <span class="badge badge--conflict-tone">범위 논쟁 중</span></h4>
+          <p class="state">필요성 자체에 회의가 제기된 상태</p>
+          <p class="empty">비어 있는 것: <b>전면 ↔ 종료 시 1회</b></p>
+          <p class="evidence-inline">WIKI/Topic/explanation-validation.md</p>
+        </div>
+      </div>
+
+      <div class="two-col" style="margin-top:18px">
+        <div class="box">
+          <h4>열린 질문 7건 <span class="badge">위키 목록 그대로 · 순서 유지</span></h4>
+          <ol class="open-questions">
+            <li><span class="n">1</span><span><b>모순 2건의 합의</b> — 전송 방식(서버 위상 포함), 검증 범위. <code>Source/</code> 갱신으로만 해소된다</span></li>
+            <li><span class="n">2</span><span><b>MVP는 전사 없이 나가는가.</b> 나간다면 STT 후보 확정 실험은 언제 하는가</span></li>
+            <li><span class="n">3</span><span><b>LLM 호출 경로와 API 키 (최우선)</b> — BYOK / 확장 중계 / (제안) 단기 토큰</span></li>
+            <li><span class="n">4</span><span><b>학생 화면에 자막을 표시하는가</b> — 1차 회의(불필요)와 이후 문서 2건(표시)이 조용히 갈라짐</span></li>
+            <li><span class="n">5</span><span><b>중고등학교 파이썬 수업 존재 여부</b> — 여전히 "피셜". 교사 인터뷰 미실행</span></li>
+            <li><span class="n">6</span><span><b>강남구 가산점</b> — 확정 제품은 지역 연결이 약하다. 포기 여부 논의 기록 없음</span></li>
+            <li><span class="n">7</span><span><b>전사 저장 규약의 계약 문서화</b> — 빌드 4부터 이월</span></li>
+          </ol>
+          <p class="note note--check">
+            <b>저장소에서 관찰 가능한 사실 하나.</b> 이 항목들에 대해
+            <code>SPEC/SPEC_commit_17.md</code>가 명세 시점 팀 결정을 기록해 두었으나
+            <code>Source/</code>에 반영되지 않아 위키는 아직 <code>모순</code>이다.
+            이 포스터는 위키만 근거로 쓰므로 그 결정을 확정으로 그리지 않는다.
+          </p>
+        </div>
+
+        <div class="identity">
+          <blockquote class="quote">
+            <h4 style="margin-bottom:8px">제품 정체성 — 이미 단단한 것</h4>
+            <p>
+              <b>실시간으로 물어볼 수 있다</b> (기존 코딩 에이전트) 대
+              <b>실시간으로 이미 알려준다</b> (이 제품).
+            </p>
+            <p>질문의 비용은 돈이나 시간이 아니라 <b>놓친 진도</b>다.</p>
+            <p>설계 원칙: <b>프롬프트 없이 AI를 사용한다.</b></p>
+            <p>
+              AI의 역할 3가지 — ① 심화 계층 ② 따라잡기 레일 ③ 개인화.
+              궁극 목표는 <b>개인화된 설명</b>이다.
+            </p>
+            <span class="src">WIKI/Concept/realtime-annotation-vs-prompting.md · WIKI/Topic/ai-explanation-assistant.md</span>
+          </blockquote>
+          <div class="box">
+            <h4>현재 위키 규모</h4>
+            <p style="margin-bottom:0">
+              위키 페이지 <b>37개</b> = 활성 24 + 폐기 13.
+              모순 <b>3</b> · 검토중 <b>3</b>.
+              후보 4개와 전속 개념 9개는 주제 확정에 따라 <code>폐기</code>로 전환됐다 — 삭제가 아니라 이력 보존이다.
+            </p>
+          </div>
+          <div class="box" style="margin-top:14px">
+            <h4>이 포스터가 그리지 않은 <code>검토중</code> 2건</h4>
+            <p style="margin-bottom:0">
+              <code>Concept/existing-service-overlap</code> ·
+              <code>Concept/user-adoption-barrier</code> — 제품 동작이 아니라 <b>아이디어 선택
+              단계의 횡단 기준</b>이라 다이어그램에 넣지 않았다. 관련 항목은 위 열린 질문에 남아 있다.
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    </div>
+  </figure>
+
+  <footer class="evidence">
+    <b>근거 위키 페이지</b>
+    <ul>
+      <li>WIKI/_meta/hot.md</li>
+      <li>WIKI/_meta/build-logs/build_16_f4e4cf3.md</li>
+      <li>WIKI/Domain/product-ideas.md</li>
+      <li>WIKI/Topic/live-coding-lecture-assistant.md</li>
+      <li>WIKI/Topic/live-code-broadcast.md</li>
+      <li>WIKI/Topic/ai-explanation-assistant.md</li>
+      <li>WIKI/Topic/speech-to-text-toolchain.md</li>
+      <li>WIKI/Topic/explanation-validation.md</li>
+      <li>WIKI/Concept/realtime-annotation-vs-prompting.md</li>
+    </ul>
+  </footer>
+</section>
+
+<!-- ======================================================================
+     다이어그램 4 — Git WIKI 파이프라인
+     ====================================================================== -->
+<section id="d4" class="diagram-section">
+  <h2><span class="num">4.</span>Git WIKI 파이프라인 — 이 저장소 자체의 작동 방식</h2>
+
+  <div class="commentary">
+    <p>
+      이 그림만 제품이 아니라 <b>저장소 자체</b>를 그린다. 사람은 Markdown만 쓰고, 에이전트가
+      그것을 연결된 위키로 만들고, 위키에서 명세서를 뽑고, 명세서를 구현 에이전트가 제품으로
+      만든다. 지금 보고 있는 이 포스터도 그 마지막 칸의 산출물이다.
+    </p>
+    <p>
+      가로 4단에 붙은 배지는 <b>쓰기 권한</b>이다. 계층마다 쓰는 주체가 다르다는 것이 이
+      시스템의 뼈대인데, 사람과 에이전트가 같은 파일을 건드리면 <b>누가 무엇을 주장했는지
+      추적할 수 없기 때문</b>이다. 사람이 위키 내용을 바꾸고 싶으면 위키를 고치는 게 아니라
+      <code>Source/</code>에 문서를 쓰고 다시 빌드한다.
+    </p>
+    <p>
+      린트가 두 번 도는 이유도 같은 뿌리다 — <b>실패했을 때 고치는 주체가 다르기 때문</b>이다.
+      Source Lint 실패는 사람이 고치고 빌드는 중단되지만, Ingestion Lint 실패는 에이전트가
+      자기 출력을 고친다(최대 3회).
+    </p>
+  </div>
+
+  <figure class="diagram">
+    <figcaption>Source → WIKI → SPEC → Product, 각 단의 쓰기 권한과 두 번의 린트</figcaption>
+    <div class="canvas-scroll">
+    <div class="canvas">
+
+      <div class="pipe4">
+        <div class="layer layer--chained">
+          <div class="box">
+            <h4>Source/</h4>
+            <span class="owner">사람(팀원)만</span>
+            <p>아이디어 · 설계 · 자료. 팀의 단일 진실 공급원(SSOT). 코드가 아니라 문서와 에셋이 들어간다.</p>
+            <div class="lint-note">
+              <b>Source Lint</b><br>
+              실패 → <b>빌드 중단, 사람이 고친다</b>
+            </div>
+          </div>
+        </div>
+        <div class="layer layer--chained">
+          <div class="box">
+            <h4>WIKI/</h4>
+            <span class="owner">파이프라인만</span>
+            <p>Source를 수집·연결한 위키. 사람은 읽기만 한다. 마지막 처리 커밋 이후의 변경분만 반영한다.</p>
+            <div class="lint-note">
+              <b>Ingestion Lint</b><br>
+              실패 → <b>에이전트가 자기 출력을 고친다</b>
+            </div>
+          </div>
+        </div>
+        <div class="layer layer--chained">
+          <div class="box">
+            <h4>SPEC/</h4>
+            <span class="owner">파이프라인만</span>
+            <p>위키에서 생성한 명세서. 어떤 커밋 기준인지 이름에 명시한다(<code>SPEC_commit_19_…</code>).</p>
+            <div class="lint-note">린트 단계 없음 — 사람이 읽어서 판단한다</div>
+          </div>
+        </div>
+        <div class="layer">
+          <div class="box box--done">
+            <h4>Product/</h4>
+            <span class="owner">구현 에이전트만</span>
+            <p>명세를 구현한 제품 산출물. 명세 하나당 폴더 하나 — <b>이 포스터가 여기 있다.</b></p>
+            <div class="lint-note"><code>Product/SPEC_commit_19_architecture-poster/</code></div>
+          </div>
+        </div>
+      </div>
+
+      <p class="note" style="margin-top:14px">
+        <b>린트를 두 번 도는 이유는 실패했을 때 고치는 주체가 다르기 때문이다.</b>
+        앞의 것은 사람이, 뒤의 것은 에이전트가 고친다.
+      </p>
+
+      <div class="two-col" style="margin-top:18px">
+        <div class="box">
+          <h4>버전 모델 — 제품은 커밋의 함수</h4>
+          <blockquote class="quote" style="margin-top:8px">
+            <p>"커밋 N을 넣으면 <b>위키_N → 명세_N → MVP_N</b>이 결정된다."</p>
+            <span class="src">WIKI/Concept/commit-as-product-function.md</span>
+          </blockquote>
+          <p>
+            방향이 뒤집혀 있다: <b>Markdown이 SSOT이고 코드가 산출물이다.</b>
+            코드를 고치고 싶으면 문서를 고친다.
+          </p>
+          <p class="note" style="margin-bottom:0">
+            얻는 것은 완전한 결정성이 아니라 <b>감사 가능성</b>에 가깝다 —
+            어떤 주장이 어느 Source 문서에서 왔는지 <code>근거:</code>로 추적할 수 있으면,
+            출력이 조금 달라도 검증할 수 있다.
+          </p>
+        </div>
+
+        <div class="box">
+          <h4>3계층 택소노미 — 아이디어의 굵기로 나눈다</h4>
+          <ul>
+            <li><b><code>Domain</code></b> — 큰 영역의 지도. 수를 적게 유지한다</li>
+            <li><b><code>Topic</code></b> — 기능·화면·시스템 단위 허브. <b>링크 질량이 여기 모여야 정상</b></li>
+            <li><b><code>Concept</code></b> — 개별 결정·아이디어·용어 하나</li>
+          </ul>
+          <p class="note" style="margin-bottom:0">
+            <b>소스 문서 1개당 페이지 1개 금지</b>(요약 더미가 된다).
+            <b>고유명사마다 페이지 1개도 금지</b>(두 줄짜리 스텁이 허브를 익사시킨다).
+            소스 하나가 페이지 10개를 건드리는 것이 정상이다.
+          </p>
+        </div>
+      </div>
+
+      <div class="two-col" style="margin-top:14px">
+        <div class="box">
+          <h4>상태 수명주기 — 삭제 대신 폐기</h4>
+          <p class="chip-row">
+            <span class="chip">합의됨</span>
+            <span class="chip">검토중</span>
+            <span class="chip">모순</span>
+            <span class="chip">폐기</span>
+          </p>
+          <p style="margin-top:8px">
+            현재 <b>37페이지 = 활성 24 + 폐기 13</b>.
+            주제가 확정되면서 후보 4개와 전속 개념 9개가 <code>폐기</code>로 전환됐고,
+            이로써 이전 빌드의 모순 5건(후보 내부 대립)은 무효화됐다.
+          </p>
+          <p class="note" style="margin-bottom:0">
+            <code>모순</code>은 에이전트가 대신 결론 내리지 않는다는 선언이다.
+            두 입장을 모두 기록하고 빌드 로그에 명시해 사람이 보게 한다.
+            이 포스터의 갈림 상자가 바로 그 규칙을 그림으로 옮긴 것이다.
+          </p>
+        </div>
+
+        <div class="box">
+          <h4>기획 단계의 작업 리듬 5단계</h4>
+          <ol class="rhythm">
+            <li><b>질문 수집</b> — 각자 궁금한 것을 문서로 낸다 (예: <code>Source/Question.md</code>)</li>
+            <li><b>Trello 카테고리화</b> — 기술 / 기획 / 문제 정의 / 검증. 중복은 아카이브, 유사 질문은 압축. 피그마·노션을 거쳐 Trello로 정착</li>
+            <li><b>분담 조사</b> — 남은 핵심 질문을 한 사람이 하나씩</li>
+            <li><b>문서로 회수</b> — frontmatter 양식에 맞춰 <code>Source/</code>에 커밋</li>
+            <li><b>개인 브랜치 → PR → 일괄 merge</b></li>
+          </ol>
+          <blockquote class="quote" style="margin-bottom:0">
+            <p>"메인 입장에서는 커밋이 하나만 찍힌 거고, 걔를 중심으로 위키를 만들 수 있다"(김태훈)</p>
+            <span class="src">WIKI/Domain/team-process.md</span>
+          </blockquote>
+        </div>
+      </div>
+
+      <p class="note" style="margin-top:16px">
+        <b>이 도메인의 특이한 성질.</b> 여기 적힌 시스템은 팀의 작업 도구이면서 동시에 팀이 만드는
+        AI Agent 제품의 뼈대이기도 하다 — <b>팀은 자기가 쓰는 도구를 제품으로도 검증하고 있다.</b>
+      </p>
+
+    </div>
+    </div>
+  </figure>
+
+  <footer class="evidence">
+    <b>근거 위키 페이지</b>
+    <ul>
+      <li>WIKI/Domain/team-process.md</li>
+      <li>WIKI/Topic/git-wiki-pipeline.md</li>
+      <li>WIKI/Concept/commit-as-product-function.md</li>
+      <li>WIKI/_meta/hot.md</li>
+      <li>WIKI/_meta/build-logs/build_16_f4e4cf3.md</li>
+    </ul>
+  </footer>
+</section>
+
+<!-- ======================================================================
+     맺음말
+     ====================================================================== -->
+<footer id="end" class="poster-foot">
+  <h2>맺음말 — 이 그림의 유통기한</h2>
+
+  <div class="warn">
+    <p style="margin-bottom:0">
+      <b>이 포스터는 커밋 19 시점 위키의 스냅샷이며, 미확정 항목을 포함한다.</b>
+      발표 슬라이드가 아니라 <b>내부 참조 문서</b>다. 갈림 상자 안의 내용은 팀의 결정이 아니라
+      "결정되지 않았다는 사실"의 기록이므로, 이 문서를 그대로 외부에 내보내면 팀이 정하지 않은
+      것을 정한 것처럼 읽힐 수 있다.
+    </p>
+  </div>
+
+  <p>
+    이 문서는 자동 생성물이 아니다. 빌드 스크립트가 없고, 위키를 런타임에 읽지 않는다.
+    <strong>위키가 갱신되면 사람이 손으로 갱신해야 한다.</strong> 갱신을 잊으면 그림이
+    조용히 낡는데, 그 낡음을 눈에 띄게 만드는 유일한 장치가 맨 위의
+    <code>기준커밋 1466619 · 기준번호 19 · 위키 빌드 build_16_f4e4cf3</code>이다.
+    갱신 절차는 같은 폴더의 <code>POSTER_GUIDE.md</code>에 있다.
+  </p>
+
+  <p>
+    특히 명세를 만든 시점에 <code>WIKI/_meta/state.json</code>의
+    <code>last_ingested_commit</code>은 <code>f4e4cf3</code>(커밋 16)이고 <code>HEAD</code>는
+    <code>1466619</code>(커밋 19)였다. <b>위키에 아직 반영되지 않은 Source 문서가 1건 있다</b>
+    (<code>Source/teacher-hosted-class-server.md</code>). 이 포스터가 그리는 전달 계층 모순은
+    <b>커밋 16 시점의 상태</b>이므로, 다음 위키 빌드 이후에는 <a href="#d1">다이어그램 1의 단 2</a>를
+    가장 먼저 확인한다.
+  </p>
+
+  <a class="pair-link" href="../SPEC_commit_19_wiki-graph/wiki-graph.html">
+    짝 산출물 — 위키 지식 그래프 (커밋 19의 다른 한 장) →
+    <span class="path">../SPEC_commit_19_wiki-graph/wiki-graph.html</span>
+    <span class="path">저쪽은 위키가 <b>무엇을 담고 있는가</b>를 그리고(자동 생성), 이쪽은 위키가 말하는 제품이 <b>어떻게 동작하는가</b>를 그린다(손으로 갱신). 둘의 기준 커밋이 다르면 그 자체가 이 포스터가 낡았다는 신호다.</span>
+  </a>
+
+  <details>
+    <summary>이 포스터가 위키에서 답을 찾지 못한 것 (명세 §8.2)</summary>
+    <ul style="margin-bottom:0">
+      <li><b>v0.5.1 방송 계층의 실제 저장소 위치</b> — 위키는 <code>Stream_Lecture</code> 저장소(커밋 3개)라고만 적는다. 이 저장소 안이 아니므로 이름만 표기하고 링크하지 않았다.</li>
+      <li><b>수업 서버가 존재한다면 어디서 도는가</b> — WebSocket 입장은 별도 수업 서버를 전제하지만 호스팅 위치를 적지 않는다. 위치를 그리지 않고 <span class="badge badge--open">? 미정</span>으로 뒀다.</li>
+      <li><b>데이터 저장 4테이블의 소유자</b> — 구조는 위키에 있으나 전사 도입 자체가 보류다. 다이어그램 1의 전사 계층 안쪽에 작게 <span class="badge badge--open">? 보류</span>로 그렸다.</li>
+      <li><b>포스터 갱신 주기</b> — 미정. <code>POSTER_GUIDE.md</code>는 "위키 빌드마다 확인"을 권하되 강제 규칙으로 만들지 않는다.</li>
+    </ul>
+  </details>
+
+  <p class="note">
+    작성 규칙: 발언자 이름은 <b>위키가 그렇게 적은 경우에만</b> 옮겼고 추정하지 않았다.
+    위키가 회의 발언을 인용할 때 전사 품질 문제로 이름 표기가 흔들린다고 스스로 경고하고 있기 때문이다.
+    <code>.evidence</code>에 근거를 적을 수 없는 상자는 그리지 않았다.
+  </p>
+</footer>
+
+</body>
+</html>
