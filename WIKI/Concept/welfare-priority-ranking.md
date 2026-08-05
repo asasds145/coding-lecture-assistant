@@ -1,7 +1,7 @@
 ---
 제목: 취약계층 우선순위 정렬
 계층: Concept
-상태: 합의됨
+상태: 폐기
 태그: [기능, 데이터, AI에이전트]
 근거: [Source/ideation-meeting-1-transcript.md]
 생성: 2026-08-05
@@ -9,6 +9,12 @@
 ---
 
 # 취약계층 우선순위 정렬
+
+> **폐기 (2026-08-05)** — 팀 주제가 [[live-coding-lecture-assistant|실시간
+> 코딩 강의 보조 AI]]로 확정되면서 채택되지 않았다. 명시적 탈락 선언 문서는
+> 없고, 1·2차 기획 회의(`Source/planning-meeting-1-transcript.md` 외)가 확정을
+> 전제한다. 이력 보존을 위해 남긴다. 아래 내용은 폐기 시점의 기록이다.
+
 
 [[welfare-blindspot-detection|복지 사각지대 발굴]]의 해결책.
 **회의 전체에서 실제로 합의에 도달한 몇 안 되는 지점이다.**

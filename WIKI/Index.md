@@ -7,34 +7,46 @@
 
 ## 도메인
 
-- [[product-ideas|제품 아이디어 후보]] — 강남구 해커톤에 낼 주제 후보 다섯과,
-  후보를 가로지르는 제약들.
+- [[product-ideas|제품 — 아이디어 후보에서 확정까지]] — 후보 다섯이
+  **실시간 코딩 강의 보조 AI**로 확정되기까지, 그리고 확정 제품의 주제 지도.
 - [[team-process|팀 운영과 지식 파이프라인]] — 팀이 일하는 방식. Git WIKI
-  파이프라인과 회의 전사 수집.
+  파이프라인, 회의 전사 수집, 기획 단계의 작업 리듬.
 
 ## 주제
 
-### 제품 아이디어 후보
+### 확정 제품 — 실시간 코딩 강의 보조 AI
 
-- [[live-coding-lecture-assistant|실시간 코딩 강의 보조 AI]] — 강의 중 코드에
-  실시간으로 설명을 붙인다. 저장소 이름이 된 원안.
-- [[welfare-blindspot-detection|복지 사각지대 발굴]] — 행정 서류와 실제 생활의
-  괴리를 데이터로 찾는다. 회의 최고 호평, 데이터에서 막힘.
-- [[waste-sorting-guide|분리배출 가이드 AI]] — 쓰레기를 사진으로 판정한다.
-  해결 방식에 이견.
-- [[space-safety-review|공간 안전 점검]] — 공간을 촬영해 다른 사람의 시선으로
-  위험을 점검한다. 전제에 이견.
-- [[lost-item-matching|분실물 매칭]] — 사진으로 분실물 후보를 매칭한다.
-  기존 서비스 중복으로 가장 약한 평가.
+- [[live-coding-lecture-assistant|실시간 코딩 강의 보조 AI]] — 제품 허브. 형태,
+  기획 5대 질문, 핵심 개념.
+- [[live-code-broadcast|Live Code Broadcast]] — 코드 방송 계층. v0.5.1 구현 완료,
+  유일하게 검증된 부분.
+- [[ai-explanation-assistant|AI 설명 도우미]] — AI 패널 계층. 역할·트리거·컨텍스트
+  설계 완료, 구현 미착수.
+- [[speech-to-text-toolchain|음성 전사 도구 선택]] — 강사 발화 층. 후보 3안 공존 +
+  도입 보류 (`모순`).
+- [[explanation-validation|설명 검증]] — 검증 층. 전면 파이프라인 ↔ 종료 시 1회
+  축소 (`모순`).
 
 ### 팀 운영
 
-- [[git-wiki-pipeline|Git WIKI 파이프라인]] — Source → WIKI → SPEC 3계층과
-  빌드 순서.
-- [[meeting-transcript-ingestion|회의 전사 수집]] — 회의를 통째로 전사해 파이프라인에
-  넣는 작업 방식.
+- [[git-wiki-pipeline|Git WIKI 파이프라인]] — Source → WIKI → SPEC 3계층과 빌드
+  순서, 브랜치 운용.
+- [[meeting-transcript-ingestion|회의 전사 수집]] — 회의를 통째로 전사해
+  파이프라인에 넣는 작업 방식. 기획 단계에서도 계속된다.
+
+### 폐기된 후보 (이력)
+
+주제 확정과 함께 채택되지 않은 안들. `폐기` 상태로 보존한다.
+
+- [[welfare-blindspot-detection|복지 사각지대 발굴]] — 최고 호평, 데이터에서 막힘.
+- [[waste-sorting-guide|분리배출 가이드 AI]] — 해결 방식에 이견.
+- [[space-safety-review|공간 안전 점검]] — 전제에 이견.
+- [[lost-item-matching|분실물 매칭]] — 기존 서비스 중복.
 
 ## 최근 빌드
 
-- `build_4_d508fad` — 1차 아이디어 회의 전사와 Git WIKI 설계 문서를 반영한 첫 빌드.
-  페이지 28개 생성. 상세는 `WIKI/_meta/build-logs/` 참고.
+- `build_16_f4e4cf3` — 주제 확정 반영. 기획 회의 2건과 설계·조사 문서 9건을 넣어
+  제품 주제 4개를 세우고 후보 4개를 폐기했다. 문서 간 모순 2건(전송 방식, 검증
+  범위) 발견. 상세는 `WIKI/_meta/build-logs/` 참고.
+- `build_4_d508fad` — 1차 아이디어 회의 전사와 Git WIKI 설계 문서를 반영한 첫
+  빌드. 페이지 28개 생성.

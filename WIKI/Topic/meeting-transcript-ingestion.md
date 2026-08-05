@@ -3,7 +3,7 @@
 계층: Topic
 상태: 합의됨
 태그: [운영, 데이터, AI에이전트]
-근거: [Source/ideation-meeting-1-transcript.md]
+근거: [Source/ideation-meeting-1-transcript.md, Source/planning-meeting-1-transcript.md, Source/planning-meeting-2-transcript.md]
 생성: 2026-08-05
 갱신: 2026-08-05
 ---
@@ -65,12 +65,27 @@
 1차 빌드 시점에는 전사가 `.txt`로 들어와 Source 린트의 검사 대상(`Source/**/*.md`)
 밖에 있었다. 이후 `.md` + frontmatter 꼴로 정리했다.
 
-- 파일명: `ideation-meeting-<회차>-transcript.md` (영어 kebab-case)
+- 파일명: `<단계>-meeting-<회차>-transcript.md` (영어 kebab-case). 현재 두 계열이
+  있다 — `ideation-meeting-1-transcript.md`, `planning-meeting-1/2-transcript.md`.
 - `종류: 자료` — 내용은 아이디어지만 문서 자체는 원자료다
 - `날짜:` 는 회의가 열린 날
 
 이렇게 두면 전사도 다른 Source 문서와 같이 린트를 받는다 — frontmatter 누락과
 비밀정보 패턴이 검사된다.
+
+## 기획 단계에서의 계속 (2026-08-05)
+
+기획 회의 2건의 전사가 같은 방식으로 들어왔다. 이 방식이 팀의 상시 리듬이 됐다는
+뜻이다. 전사 품질 문제도 계속된다 — 기획 회의 전사에서는 화자·고유명사 오인식이
+더 나아가 참석자 이름 자체가 흔들린다("채윤", "희진", "희선"은 문맥상 황희성 또는
+이지수의 오인식으로 보이나 확정할 수 없다). 위키는 발언 인용 시 이름 표기를
+frontmatter의 작성자와 문맥으로 보정하되, 불확실하면 인용을 피한다.
+
+전사를 위키와 직접 연결하는 실험도 계획됐다: 아카이브된 질문에 답이 기록되지
+않는다는 지적(김한솔)에 대해 "질문 다 꺼내가지고 녹음된 거 한꺼번에 주면 위키가
+매칭해 줄까? 테스트해보자"(김태훈) — 질문 문서(`Source/Question.md`)와 회의
+전사를 함께 넣어 파이프라인이 답을 연결하게 하려는 시도다. 이번 빌드가 그 첫
+실행이기도 하다.
 
 ## 열린 질문
 
