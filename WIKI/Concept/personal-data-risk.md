@@ -3,7 +3,7 @@
 계층: Concept
 상태: 모순
 태그: [리스크, 데이터, 운영]
-근거: [Source/Brainstorming_session_recording.txt]
+근거: [Source/ideation-meeting-1-transcript.md]
 생성: 2026-08-05
 갱신: 2026-08-05
 ---

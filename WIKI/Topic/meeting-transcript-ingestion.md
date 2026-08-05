@@ -3,7 +3,7 @@
 계층: Topic
 상태: 합의됨
 태그: [운영, 데이터, AI에이전트]
-근거: [Source/Brainstorming_session_recording.txt]
+근거: [Source/ideation-meeting-1-transcript.md]
 생성: 2026-08-05
 갱신: 2026-08-05
 ---
@@ -60,7 +60,19 @@
 - 잡담이 대량으로 섞여 들어온다. 이번 전사 1073줄 중 상당 부분이 스터디룸 예약,
   점심 시간, 주차 이야기였다. 파이프라인이 걸러내야 하는 몫이다.
 
+## 저장 규약
+
+1차 빌드 시점에는 전사가 `.txt`로 들어와 Source 린트의 검사 대상(`Source/**/*.md`)
+밖에 있었다. 이후 `.md` + frontmatter 꼴로 정리했다.
+
+- 파일명: `ideation-meeting-<회차>-transcript.md` (영어 kebab-case)
+- `종류: 자료` — 내용은 아이디어지만 문서 자체는 원자료다
+- `날짜:` 는 회의가 열린 날
+
+이렇게 두면 전사도 다른 Source 문서와 같이 린트를 받는다 — frontmatter 누락과
+비밀정보 패턴이 검사된다.
+
 ## 열린 질문
 
-- 전사 파일에 frontmatter를 어떻게 붙일 것인가? 현재 `.txt`로 들어와 Source
-  린트의 검사 대상 밖에 있다. `WIKI/_meta/build-logs/`의 이번 빌드 로그 참고.
+- 이 저장 규약은 아직 `CLAUDE.md` 계약에도 `Source/`에도 적혀 있지 않다. 다음
+  회차 전사를 다른 사람이 올리면 같은 꼴이 나온다는 보장이 없다.

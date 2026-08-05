@@ -3,7 +3,7 @@
 계층: Topic
 상태: 모순
 태그: [아이디어, 기능, 데이터]
-근거: [Source/Brainstorming_session_recording.txt]
+근거: [Source/ideation-meeting-1-transcript.md]
 생성: 2026-08-05
 갱신: 2026-08-05
 ---

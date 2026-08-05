@@ -3,7 +3,7 @@
 계층: Domain
 상태: 검토중
 태그: [운영, AI에이전트]
-근거: [Source/git-wiki-system-structure.md, Source/Brainstorming_session_recording.txt]
+근거: [Source/git-wiki-system-structure.md, Source/ideation-meeting-1-transcript.md]
 생성: 2026-08-05
 갱신: 2026-08-05
 ---

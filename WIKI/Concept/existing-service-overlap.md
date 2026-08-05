@@ -3,7 +3,7 @@
 계층: Concept
 상태: 검토중
 태그: [아이디어, 리스크]
-근거: [Source/Brainstorming_session_recording.txt]
+근거: [Source/ideation-meeting-1-transcript.md]
 생성: 2026-08-05
 갱신: 2026-08-05
 ---

@@ -3,7 +3,7 @@
 계층: Concept
 상태: 합의됨
 태그: [기술스택, AI에이전트, 운영]
-근거: [Source/Brainstorming_session_recording.txt, Source/git-wiki-system-structure.md]
+근거: [Source/ideation-meeting-1-transcript.md, Source/git-wiki-system-structure.md]
 생성: 2026-08-05
 갱신: 2026-08-05
 ---
