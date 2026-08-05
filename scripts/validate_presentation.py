@@ -32,6 +32,25 @@ def main() -> None:
 
     require("<link " not in html, "외부 스타일시트를 사용하면 안 됩니다.")
     require("<script src=" not in html, "외부 스크립트를 사용하면 안 됩니다.")
+
+    interaction_fragments = (
+        'id="prev-slide"',
+        'id="next-slide"',
+        'id="fullscreen"',
+        'id="progress-bar"',
+        'id="slide-counter"',
+        "function showSlide(index)",
+        "function moveSlide(delta)",
+        "function toggleFullscreen()",
+        'event.key === "ArrowRight"',
+        'event.key === "ArrowLeft"',
+        'event.key === " "',
+        "@media (max-width: 760px)",
+        "prefers-reduced-motion: reduce",
+    )
+    for fragment in interaction_fragments:
+        require(fragment in html, f"발표 동작 요소가 없습니다: {fragment}")
+
     print("presentation validation: PASS")
 
 

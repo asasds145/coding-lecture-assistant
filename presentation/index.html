@@ -82,6 +82,21 @@
       display: none;
     }
 
+    .slide.is-active {
+      animation: enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes enter {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
     .eyebrow {
       display: flex;
       align-items: center;
@@ -526,6 +541,64 @@
       white-space: nowrap;
       border: 0;
     }
+
+    @media (max-width: 760px) {
+      body {
+        overflow: auto;
+      }
+
+      .slide {
+        min-height: 100svh;
+        padding: 5rem 1.25rem 6rem;
+        align-content: start;
+        overflow-y: auto;
+      }
+
+      .split,
+      .explanation-grid,
+      .rules {
+        grid-template-columns: 1fr;
+      }
+
+      .display-title {
+        font-size: clamp(2.4rem, 12vw, 4rem);
+      }
+
+      .section-title {
+        font-size: clamp(2.1rem, 10vw, 3.4rem);
+      }
+
+      .ladder {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .comparison-card,
+      .code-body,
+      .ai-panel {
+        padding: 1rem;
+      }
+
+      .controls {
+        right: 0.8rem;
+        bottom: 0.8rem;
+        left: 0.8rem;
+      }
+
+      .control-button {
+        width: 2.45rem;
+        height: 2.45rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -617,7 +690,67 @@
   </nav>
 
   <script>
-    document.documentElement.classList.add("js-ready");
+    const favicon = document.createElement("link");
+    favicon.rel = "icon";
+    favicon.href = "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%2308111f%22/><path d=%22M18 22 8 32l10 10M46 22l10 10-10 10M38 14 26 50%22 fill=%22none%22 stroke=%22%235eead4%22 stroke-width=%226%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/></svg>";
+    document.head.append(favicon);
+
+    const slides = [...document.querySelectorAll(".slide")];
+    const previousButton = document.querySelector("#prev-slide");
+    const nextButton = document.querySelector("#next-slide");
+    const fullscreenButton = document.querySelector("#fullscreen");
+    const counter = document.querySelector("#slide-counter");
+    const progressBar = document.querySelector("#progress-bar");
+    let currentIndex = 0;
+
+    function showSlide(index) {
+      currentIndex = Math.max(0, Math.min(index, slides.length - 1));
+      slides.forEach((slide, slideIndex) => {
+        const active = slideIndex === currentIndex;
+        slide.classList.toggle("is-active", active);
+        slide.setAttribute("aria-hidden", String(!active));
+      });
+      previousButton.disabled = currentIndex === 0;
+      nextButton.disabled = currentIndex === slides.length - 1;
+      counter.textContent = `${currentIndex + 1} / ${slides.length}`;
+      progressBar.style.width = `${((currentIndex + 1) / slides.length) * 100}%`;
+    }
+
+    function moveSlide(delta) {
+      showSlide(currentIndex + delta);
+    }
+
+    async function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        } else if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+      } catch (error) {
+        console.warn("전체화면 모드를 시작할 수 없습니다.", error);
+      }
+    }
+
+    previousButton.addEventListener("click", () => moveSlide(-1));
+    nextButton.addEventListener("click", () => moveSlide(1));
+    fullscreenButton.addEventListener("click", toggleFullscreen);
+
+    document.addEventListener("fullscreenchange", () => {
+      fullscreenButton.setAttribute("aria-pressed", String(Boolean(document.fullscreenElement)));
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight" || event.key === " ") {
+        event.preventDefault();
+        moveSlide(1);
+      }
+      if (event.key === "ArrowLeft") {
+        moveSlide(-1);
+      }
+    });
+
+    showSlide(0);
   </script>
 </body>
 </html>
