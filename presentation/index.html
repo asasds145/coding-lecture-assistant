@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>코드 해석 범위 조사 | coding-lecture-assistant</title>
+  <style>
+    :root {
+      --ink: #f4f1e8;
+      --muted: #9da9b8;
+      --navy: #08111f;
+      --panel: #101d2d;
+      --panel-strong: #15263a;
+      --cyan: #5eead4;
+      --amber: #f6c453;
+      --coral: #ff8f70;
+      --line: rgba(255, 255, 255, 0.12);
+      --shadow: 0 30px 80px rgba(0, 0, 0, 0.34);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--navy);
+      color: var(--ink);
+      font-family: Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", system-ui, sans-serif;
+    }
+
+    body {
+      overflow: hidden;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .deck {
+      min-height: 100svh;
+      position: relative;
+      isolation: isolate;
+    }
+
+    .deck::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(circle at 83% 12%, rgba(94, 234, 212, 0.14), transparent 29%),
+        radial-gradient(circle at 11% 91%, rgba(246, 196, 83, 0.09), transparent 27%),
+        linear-gradient(135deg, #07101d 0%, #0a1727 55%, #07101b 100%);
+    }
+
+    .deck::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      opacity: 0.13;
+      background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(to bottom, black, transparent 84%);
+    }
+
+    .slide {
+      min-height: 100svh;
+      padding: clamp(4.5rem, 7vw, 7rem) clamp(4rem, 8vw, 9rem) 7.5rem;
+      display: grid;
+      align-content: center;
+      gap: 2rem;
+    }
+
+    .slide:not(.is-active) {
+      display: none;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin: 0;
+      color: var(--cyan);
+      font-size: clamp(0.78rem, 1.2vw, 1rem);
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 2.5rem;
+      height: 2px;
+      background: currentColor;
+    }
+
+    .display-title {
+      max-width: 1050px;
+      margin: 0;
+      font-size: clamp(3.3rem, 7.7vw, 7.8rem);
+      line-height: 0.95;
+      letter-spacing: -0.065em;
+      text-wrap: balance;
+    }
+
+    .display-title em {
+      color: var(--cyan);
+      font-style: normal;
+    }
+
+    .lead {
+      max-width: 920px;
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(1.15rem, 2.1vw, 1.75rem);
+      line-height: 1.6;
+      text-wrap: balance;
+    }
+
+    .verdict {
+      max-width: 1080px;
+      margin-top: 1rem;
+      padding: 1.35rem 1.6rem;
+      border: 1px solid rgba(94, 234, 212, 0.34);
+      border-left: 5px solid var(--cyan);
+      border-radius: 0.7rem;
+      background: rgba(94, 234, 212, 0.07);
+      color: #dffcf6;
+      font-size: clamp(1.1rem, 2vw, 1.55rem);
+      line-height: 1.55;
+    }
+
+    .verdict strong {
+      color: var(--cyan);
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: clamp(2.5rem, 5vw, 5.5rem);
+      line-height: 1.05;
+      letter-spacing: -0.055em;
+    }
+
+    .section-title span {
+      color: var(--amber);
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: clamp(1rem, 3vw, 2.5rem);
+    }
+
+    .comparison-card,
+    .code-window,
+    .ai-panel,
+    .rule-card {
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      background: rgba(16, 29, 45, 0.88);
+      box-shadow: var(--shadow);
+    }
+
+    .comparison-card {
+      padding: clamp(1.3rem, 2.4vw, 2rem);
+    }
+
+    .comparison-card.bad {
+      border-top: 4px solid var(--coral);
+    }
+
+    .comparison-card.good {
+      border-top: 4px solid var(--cyan);
+    }
+
+    .card-label {
+      margin: 0 0 1rem;
+      color: var(--muted);
+      font-size: 0.83rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: #dfe8f1;
+      font: 600 clamp(0.9rem, 1.5vw, 1.22rem)/1.7 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+
+    .keyword {
+      color: #c99bff;
+    }
+
+    .variable {
+      color: #8bd5ff;
+    }
+
+    .string {
+      color: #a7e37b;
+    }
+
+    .number {
+      color: var(--amber);
+    }
+
+    .card-note {
+      margin: 1.2rem 0 0;
+      color: var(--ink);
+      font-size: clamp(1rem, 1.45vw, 1.25rem);
+      line-height: 1.55;
+    }
+
+    .ast-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 1.15rem 1.35rem;
+      border: 1px solid var(--line);
+      border-radius: 0.85rem;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .ast-note strong {
+      color: var(--amber);
+      font-size: 1.05rem;
+      white-space: nowrap;
+    }
+
+    .ast-note p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .ladder {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.65rem;
+    }
+
+    .rung {
+      position: relative;
+      padding: 1rem 1rem 1.05rem;
+      border: 1px solid var(--line);
+      border-radius: 0.8rem;
+      background: rgba(255, 255, 255, 0.035);
+    }
+
+    .rung:first-child {
+      border-color: rgba(94, 234, 212, 0.55);
+      background: rgba(94, 234, 212, 0.09);
+    }
+
+    .rung-number {
+      color: var(--cyan);
+      font-size: 0.75rem;
+      font-weight: 900;
+    }
+
+    .rung strong {
+      display: block;
+      margin-top: 0.35rem;
+      font-size: clamp(1rem, 1.5vw, 1.25rem);
+    }
+
+    .rung small {
+      display: block;
+      margin-top: 0.25rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .explanation-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: clamp(1rem, 2.6vw, 2.2rem);
+      align-items: stretch;
+    }
+
+    .window-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font: 700 0.77rem/1 system-ui, sans-serif;
+    }
+
+    .dot {
+      width: 0.62rem;
+      height: 0.62rem;
+      border-radius: 50%;
+      background: #ff6b62;
+    }
+
+    .dot:nth-child(2) {
+      background: var(--amber);
+    }
+
+    .dot:nth-child(3) {
+      background: var(--cyan);
+    }
+
+    .window-title {
+      margin-left: 0.45rem;
+    }
+
+    .code-body {
+      padding: clamp(1.2rem, 2.5vw, 2rem);
+    }
+
+    .line-number {
+      display: inline-block;
+      width: 2rem;
+      color: #526377;
+      user-select: none;
+    }
+
+    .focus-line {
+      display: block;
+      margin: 0 -0.7rem;
+      padding: 0 0.7rem;
+      border-left: 3px solid var(--cyan);
+      background: rgba(94, 234, 212, 0.08);
+    }
+
+    .ai-panel {
+      padding: clamp(1.1rem, 2.3vw, 1.75rem);
+    }
+
+    .ai-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .ai-heading strong {
+      font-size: 1rem;
+    }
+
+    .live-badge {
+      padding: 0.3rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(94, 234, 212, 0.11);
+      color: var(--cyan);
+      font-size: 0.68rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+    }
+
+    .ai-card {
+      padding: 1.05rem 1.1rem;
+      border: 1px solid rgba(94, 234, 212, 0.32);
+      border-radius: 0.85rem;
+      background: rgba(94, 234, 212, 0.06);
+    }
+
+    .ai-card + .ai-card {
+      margin-top: 0.8rem;
+    }
+
+    .ai-card.detail {
+      border-color: var(--line);
+      background: rgba(255, 255, 255, 0.035);
+    }
+
+    .ai-card h3 {
+      margin: 0 0 0.55rem;
+      font-size: clamp(1rem, 1.55vw, 1.25rem);
+    }
+
+    .ai-card p,
+    .ai-card ol {
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(0.86rem, 1.2vw, 1rem);
+      line-height: 1.55;
+    }
+
+    .ai-card ol {
+      padding-left: 1.2rem;
+    }
+
+    .concepts {
+      margin-top: 0.75rem;
+      color: var(--amber);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .rules {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+
+    .rule-card {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 1rem;
+      padding: 1.1rem 1.2rem;
+      box-shadow: none;
+    }
+
+    .rule-number {
+      display: grid;
+      place-items: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 0.65rem;
+      background: var(--cyan);
+      color: var(--navy);
+      font-weight: 950;
+    }
+
+    .rule-card:nth-child(2) .rule-number,
+    .rule-card:nth-child(3) .rule-number {
+      background: var(--amber);
+    }
+
+    .rule-card:nth-child(4) .rule-number {
+      background: var(--coral);
+    }
+
+    .rule-card strong {
+      display: block;
+      margin-bottom: 0.25rem;
+      font-size: clamp(1rem, 1.5vw, 1.2rem);
+    }
+
+    .rule-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .takeaway {
+      margin: 0.4rem 0 0;
+      color: var(--ink);
+      font-size: clamp(1.8rem, 4vw, 4.2rem);
+      font-weight: 900;
+      letter-spacing: -0.045em;
+      text-align: center;
+    }
+
+    .takeaway span {
+      color: var(--cyan);
+    }
+
+    .controls {
+      position: fixed;
+      z-index: 10;
+      right: clamp(1.2rem, 3vw, 3rem);
+      bottom: 1.45rem;
+      left: clamp(1.2rem, 3vw, 3rem);
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .control-button {
+      display: grid;
+      place-items: center;
+      width: 2.65rem;
+      height: 2.65rem;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: rgba(16, 29, 45, 0.9);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .control-button:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .control-button:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .counter {
+      min-width: 3.5rem;
+      color: var(--muted);
+      font: 800 0.8rem/1 system-ui, sans-serif;
+      text-align: center;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 3px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .progress-bar {
+      width: 25%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--cyan);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="deck" aria-live="polite">
+    <section class="slide is-active" data-slide="1" aria-hidden="false">
+      <p class="eyebrow">Research 04 · Code explanation scope</p>
+      <h1 class="display-title" aria-label="코드 설명의 범위는 어디까지?">코드 설명의 범위는<br><em>어디까지?</em></h1>
+      <p class="lead">한 줄, 한 문장, 한 블록 중 무엇을 기준으로 해야 학생이 선생님의 코드를 놓치지 않고 이해할 수 있을까?</p>
+      <div class="verdict">
+        <strong>결론</strong> — 완성된 <strong>문장 또는 작은 블록</strong>부터 설명하고, 학생의 클릭과 질문에 따라 함수·파일 범위로 넓힌다.
+      </div>
+    </section>
+
+    <section class="slide" data-slide="2" aria-hidden="true">
+      <p class="eyebrow">Problem · Line is not meaning</p>
+      <h2 class="section-title" aria-label="왜 한 줄 기준이 아닌가">왜 <span>한 줄</span> 기준이 아닌가</h2>
+      <div class="split">
+        <article class="comparison-card bad" data-code='const message = name + "님, 안녕하세요";'>
+          <p class="card-label">두 줄이지만 하나의 명령</p>
+          <pre><span class="keyword">const</span> <span class="variable">message</span> =
+  <span class="variable">name</span> + <span class="string">"님, 안녕하세요"</span>;</pre>
+          <p class="card-note">두 줄을 함께 봐야 “인사말을 만들어 <code>message</code>에 저장한다”는 의미가 완성된다.</p>
+        </article>
+        <article class="comparison-card good" data-code="let width = 10; let height = 20;">
+          <p class="card-label">한 줄이지만 두 개의 명령</p>
+          <pre><span class="keyword">let</span> <span class="variable">width</span> = <span class="number">10</span>; <span class="keyword">let</span> <span class="variable">height</span> = <span class="number">20</span>;</pre>
+          <p class="card-note">한 줄 안에서도 <code>width</code>와 <code>height</code>를 만드는 두 동작을 구분해야 한다.</p>
+        </article>
+      </div>
+      <div class="ast-note">
+        <strong>AST란?</strong>
+        <p>코드를 줄이 아니라 변수 선언·조건문·함수 호출처럼 <b>의미 있는 문법 구조</b>로 나눠 보는 지도다.</p>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="3" aria-hidden="true">
+      <p class="eyebrow">Solution · Progressive explanation</p>
+      <h2 class="section-title">문장 → 블록 → 함수 → 파일</h2>
+      <div class="ladder" aria-label="설명 범위 네 단계">
+        <div class="rung"><span class="rung-number">01 · 기본</span><strong>완성된 문장</strong><small>지금 수행하는 동작</small></div>
+        <div class="rung"><span class="rung-number">02 · 자동</span><strong>작은 블록</strong><small>조건과 실행 흐름</small></div>
+        <div class="rung"><span class="rung-number">03 · 클릭</span><strong>함수·클래스</strong><small>목적과 입출력</small></div>
+        <div class="rung"><span class="rung-number">04 · 질문</span><strong>파일 관계</strong><small>전체 프로그램의 역할</small></div>
+      </div>
+      <div class="explanation-grid">
+        <article class="code-window" data-code="if (score >= 80)">
+          <div class="window-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="window-title">lesson.js</span></div>
+          <div class="code-body">
+            <pre><span class="focus-line"><span class="line-number">1</span><span class="keyword">if</span> (<span class="variable">score</span> >= <span class="number">80</span>) {</span><span class="line-number">2</span>  <span class="variable">result</span> = <span class="string">"합격"</span>;
+<span class="line-number">3</span>} <span class="keyword">else</span> {
+<span class="line-number">4</span>  <span class="variable">result</span> = <span class="string">"불합격"</span>;
+<span class="line-number">5</span>}</pre>
+          </div>
+        </article>
+        <aside class="ai-panel">
+          <div class="ai-heading"><strong>AI 설명</strong><span class="live-badge">LIVE</span></div>
+          <article class="ai-card">
+            <h3>점수에 따라 합격 여부를 결정합니다.</h3>
+            <p>80점 이상이면 ‘합격’, 그렇지 않으면 ‘불합격’을 <code>result</code>에 저장합니다.</p>
+          </article>
+          <article class="ai-card detail">
+            <h3>클릭하면 실행 순서까지</h3>
+            <ol><li>점수를 80과 비교</li><li>참이면 첫 블록 실행</li><li>거짓이면 else 실행</li></ol>
+            <div class="concepts">함께 알면 좋은 개념 · 비교 연산자 · 조건 분기</div>
+          </article>
+        </aside>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="4" aria-hidden="true">
+      <p class="eyebrow">MVP decision · Four rules</p>
+      <h2 class="section-title">실시간 수업에서는 이렇게</h2>
+      <div class="rules">
+        <article class="rule-card"><span class="rule-number">1</span><div><strong>완성된 단위에서 생성</strong><p>문장이나 작은 블록이 완성됐을 때만 설명 카드를 만든다.</p></div></article>
+        <article class="rule-card"><span class="rule-number">2</span><div><strong>작성 중이면 기다리기</strong><p>괄호와 조건이 끝나지 않은 코드를 성급하게 해석하지 않는다.</p></div></article>
+        <article class="rule-card"><span class="rule-number">3</span><div><strong>수정은 카드 갱신</strong><p>사소한 변경마다 카드를 늘리지 않고 기존 설명을 최신화한다.</p></div></article>
+        <article class="rule-card"><span class="rule-number">4</span><div><strong>교사의 말과 학생 행동 우선</strong><p>교사가 지목한 범위, 학생이 클릭하거나 질문한 범위로 설명을 넓힌다.</p></div></article>
+      </div>
+      <p class="takeaway" aria-label="작게 시작하고, 필요할 때 깊게">작게 시작하고, <span>필요할 때 깊게</span></p>
+    </section>
+  </main>
+
+  <nav class="controls" aria-label="슬라이드 이동">
+    <button class="control-button" id="prev-slide" type="button" aria-label="이전 슬라이드" disabled>←</button>
+    <span class="counter" id="slide-counter">1 / 4</span>
+    <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+    <button class="control-button" id="fullscreen" type="button" aria-label="전체화면">⛶</button>
+    <button class="control-button" id="next-slide" type="button" aria-label="다음 슬라이드">→</button>
+  </nav>
+
+  <script>
+    document.documentElement.classList.add("js-ready");
+  </script>
+</body>
+</html>
