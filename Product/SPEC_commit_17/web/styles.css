@@ -198,6 +198,18 @@ textarea:focus-visible,
   color: var(--muted);
   font-size: 10px;
 }
+.ai-heading-actions { display: flex; align-items: center; gap: 7px; }
+.ai-theme-toggle {
+  min-width: 43px;
+  border: 1px solid #454545;
+  border-radius: 3px;
+  padding: 2px 6px;
+  color: #bdbdbd;
+  background: #2d2d2d;
+  cursor: pointer;
+  font-size: 10px;
+}
+.ai-theme-toggle:hover { border-color: #6a6a6a; color: #fff; }
 
 .workspace-panel {
   display: grid;
@@ -940,6 +952,58 @@ textarea:focus-visible,
   font-size: 12px;
 }
 .question-form button { border-radius: 4px; color: #fff; background: var(--accent); }
+
+.ai-panel[data-theme="light"] {
+  border-left-color: #c8c8c8;
+  color: #303030;
+  background: #f3f3f3;
+}
+.ai-panel[data-theme="light"] .panel-heading,
+.ai-panel[data-theme="light"] .question-form {
+  border-color: #d4d4d4;
+  background: #f3f3f3;
+}
+.ai-panel[data-theme="light"] .panel-heading h2 { color: #4b4b4b; }
+.ai-panel[data-theme="light"] .profile-badge {
+  color: #555;
+  background: #e3e3e3;
+}
+.ai-panel[data-theme="light"] .ai-theme-toggle {
+  border-color: #c8c8c8;
+  color: #333;
+  background: #fff;
+}
+.ai-panel[data-theme="light"] .ai-theme-toggle:hover { border-color: #999; color: #111; }
+.ai-panel[data-theme="light"] .ai-notice,
+.ai-panel[data-theme="light"] .explanation-card {
+  border-color: #d4d4d4;
+  color: #3c3c3c;
+  background: #fff;
+}
+.ai-panel[data-theme="light"] .explanation-card.range-selected { border-color: #007acc; }
+.ai-panel[data-theme="light"] .card-content { color: #333; }
+.ai-panel[data-theme="light"] .card-path,
+.ai-panel[data-theme="light"] .explanation-card time,
+.ai-panel[data-theme="light"] .question-form > label,
+.ai-panel[data-theme="light"] .transition-marker { color: #666; }
+.ai-panel[data-theme="light"] .transition-marker::before,
+.ai-panel[data-theme="light"] .transition-marker::after { background: #d4d4d4; }
+.ai-panel[data-theme="light"] .ghost-button {
+  border-color: #c8c8c8;
+  color: #333;
+  background: #f7f7f7;
+}
+.ai-panel[data-theme="light"] .ghost-button:hover { border-color: #999; background: #ededed; }
+.ai-panel[data-theme="light"] .question-form textarea {
+  border-color: #c8c8c8;
+  color: #222;
+  background: #fff;
+}
+.ai-panel[data-theme="light"] .question-form textarea::placeholder { color: #777; }
+.ai-panel[data-theme="light"] .feed {
+  scrollbar-color: #b8b8b8 transparent;
+}
+.ai-panel[data-theme="light"] .feed::-webkit-scrollbar-thumb { background: #b8b8b8; }
 
 .app-dialog {
   border-color: var(--line-strong);

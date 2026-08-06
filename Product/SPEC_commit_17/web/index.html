@@ -99,13 +99,16 @@
 
       <div id="ai-resize" class="panel-resize-handle" role="separator" aria-label="AI 패널 너비 조절" aria-orientation="vertical" tabindex="0"></div>
 
-      <aside class="ai-panel panel">
+      <aside id="ai-panel" class="ai-panel panel" data-theme="dark">
         <div class="panel-heading ai-heading">
           <div>
             <span class="eyebrow">PERSONAL AI</span>
             <h2>AI Assistant</h2>
           </div>
-          <span id="profile-badge" class="profile-badge">초급</span>
+          <div class="ai-heading-actions">
+            <button id="ai-theme-toggle" class="ai-theme-toggle" type="button" aria-pressed="false">Light</button>
+            <span id="profile-badge" class="profile-badge">초급</span>
+          </div>
         </div>
         <div id="ai-notice" class="ai-notice">
           설정에서 자신의 LLM API 키를 넣으면 완성된 코드 블록의 설명이 여기에 쌓입니다.

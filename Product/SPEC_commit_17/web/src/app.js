@@ -30,6 +30,7 @@ import {
 import { StudentWebSocketClient } from "./websocket-client.js";
 
 const byId = (id) => document.getElementById(id);
+const AI_PANEL_THEME_KEY = "codingLecture.aiPanelTheme.v1";
 const route = studentRouteConfig(location.href);
 const sessionId = route.sessionId;
 const accessCode = route.code;
@@ -71,6 +72,8 @@ const elements = {
   runStatus: byId("run-status"),
   profileBadge: byId("profile-badge"),
   aiNotice: byId("ai-notice"),
+  aiPanel: byId("ai-panel"),
+  aiThemeToggle: byId("ai-theme-toggle"),
   feed: byId("feed"),
   cardTemplate: byId("feed-card-template"),
   questionForm: byId("question-form"),
@@ -118,6 +121,16 @@ let client;
 let consoleHadOutput = false;
 let explanationRangeState = createExplanationRangeState();
 const CARD_INTERACTIVE_SELECTOR = "button, a, input, select, textarea, summary, [contenteditable='true']";
+
+function setAiPanelTheme(theme) {
+  const selected = theme === "light" ? "light" : "dark";
+  elements.aiPanel.dataset.theme = selected;
+  elements.aiThemeToggle.textContent = selected === "light" ? "Dark" : "Light";
+  elements.aiThemeToggle.setAttribute("aria-pressed", String(selected === "light"));
+  localStorage.setItem(AI_PANEL_THEME_KEY, selected);
+}
+
+setAiPanelTheme(localStorage.getItem(AI_PANEL_THEME_KEY));
 
 function setupPanelResize(handle, { property, min, max, direction = 1 }) {
   const setWidth = (width) => {
@@ -750,6 +763,9 @@ elements.consoleToggle.addEventListener("click", () => {
 elements.settingsOpen.addEventListener("click", () => {
   populateSettings();
   elements.settingsDialog.showModal();
+});
+elements.aiThemeToggle.addEventListener("click", () => {
+  setAiPanelTheme(elements.aiPanel.dataset.theme === "light" ? "dark" : "light");
 });
 elements.settingsSave.addEventListener("click", saveSettings);
 elements.clearKey.addEventListener("click", () => {

@@ -60,3 +60,13 @@ test('AI cards expose code ranges and the teacher pane has range marker styles',
   assert.match(app, /scroller\.scrollTo\(\{ top: Math\.max\(0, targetTop\), behavior: "smooth" \}\)/);
   assert.match(css, /data-explanation-label/);
 });
+
+test('AI assistant theme is student-controlled and persisted locally', () => {
+  const html = read('web/index.html');
+  const app = read('web/src/app.js');
+  const css = read('web/styles.css');
+  assert.match(html, /id="ai-theme-toggle"/);
+  assert.match(app, /codingLecture\.aiPanelTheme\.v1/);
+  assert.match(app, /localStorage\.setItem\(AI_PANEL_THEME_KEY/);
+  assert.match(css, /\.ai-panel\[data-theme="light"\]/);
+});
