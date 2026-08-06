@@ -1,0 +1,118 @@
+/* Template blocks contain tokens only: layout and DOM stay identical across all themes. */
+html[data-template="classroom-dark"] {
+  color-scheme: dark;
+  --bg: #121212;
+  --panel: #1e1e1e;
+  --panel-raised: #252526;
+  --line: #333333;
+  --line-strong: #454545;
+  --text: #cccccc;
+  --muted: #858585;
+  --accent: #007acc;
+  --accent-strong: #1687cf;
+  --accent-wash: rgba(0, 122, 204, .12);
+  --blue: #3794ff;
+  --warning: #d7ba7d;
+  --danger: #f14c4c;
+  --mono: Consolas, "Noto Sans KR", "Malgun Gothic", monospace;
+  --sans: "Segoe UI", Pretendard, system-ui, sans-serif;
+  --font-read: var(--sans);
+  --code-fg: #d4d4d4;
+  --syntax-keyword: #c586c0;
+  --syntax-string: #ce9178;
+  --syntax-title: #dcdcaa;
+}
+
+html[data-template="reading-room"] {
+  color-scheme: light;
+  --bg: #eee8da;
+  --panel: #faf5e9;
+  --panel-raised: #fffaf0;
+  --line: #d7cdbb;
+  --line-strong: #b9aa92;
+  --text: #342f28;
+  --muted: #746b5f;
+  --accent: #9a4f2c;
+  --accent-strong: #7c3d21;
+  --accent-wash: rgba(154, 79, 44, .12);
+  --blue: #315d8a;
+  --warning: #8a5d00;
+  --danger: #a83232;
+  --mono: Consolas, "Noto Sans Mono", monospace;
+  --sans: Pretendard, "Segoe UI", sans-serif;
+  --font-read: Georgia, "Noto Serif KR", serif;
+  --code-fg: #34302b;
+  --syntax-keyword: #7e3a78;
+  --syntax-string: #8a4a28;
+  --syntax-title: #315d8a;
+}
+
+html[data-template="warm-dark"] {
+  color-scheme: dark;
+  --bg: #17120d;
+  --panel: #211a13;
+  --panel-raised: #2b2117;
+  --line: #463728;
+  --line-strong: #65503a;
+  --text: #eadfce;
+  --muted: #aa9881;
+  --accent: #e59a3a;
+  --accent-strong: #f0aa50;
+  --accent-wash: rgba(229, 154, 58, .13);
+  --blue: #d7b56d;
+  --warning: #f1c56d;
+  --danger: #ef7d70;
+  --mono: Consolas, "Noto Sans KR", monospace;
+  --sans: Pretendard, "Segoe UI", sans-serif;
+  --font-read: var(--sans);
+  --code-fg: #eadfce;
+  --syntax-keyword: #e7a5d2;
+  --syntax-string: #e5a35d;
+  --syntax-title: #f0c674;
+}
+
+html[data-template="notebook"] {
+  color-scheme: light;
+  --bg: #e9edf7;
+  --panel: #f8f9ff;
+  --panel-raised: #ffffff;
+  --line: #cfd5e6;
+  --line-strong: #aeb7d0;
+  --text: #282b3a;
+  --muted: #68708b;
+  --accent: #6f4bd8;
+  --accent-strong: #5d3bc4;
+  --accent-wash: rgba(111, 75, 216, .11);
+  --blue: #4967b4;
+  --warning: #8a6700;
+  --danger: #b33955;
+  --mono: "Cascadia Code", Consolas, monospace;
+  --sans: Pretendard, "Segoe UI", sans-serif;
+  --font-read: var(--sans);
+  --code-fg: #303348;
+  --syntax-keyword: #6f42c1;
+  --syntax-string: #a45127;
+  --syntax-title: #365faa;
+}
+
+/* Common token consumers; these rules are shared by every template. */
+body, .app-grid, .code-stage { background: var(--bg); color: var(--text); }
+.topbar, .panel, .workspace-panel, .ai-panel, .question-form, .app-dialog { background: var(--panel); color: var(--text); }
+.panel-heading, .code-toolbar, .console-panel header { background: var(--panel-raised); border-color: var(--line); }
+.code-content { color: var(--code-fg); }
+.card-content, .closing-result { color: var(--text); font-family: var(--font-read); }
+.explanation-card, .ai-notice, .question-form textarea, .form-grid select, .form-stack input { background: var(--panel-raised); color: var(--text); border-color: var(--line); }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal { color: var(--syntax-keyword); }
+.hljs-string, .hljs-attr { color: var(--syntax-string); }
+.hljs-title, .hljs-function { color: var(--syntax-title); }
+
+.settings-tabs { border-bottom-color: var(--line); background: var(--panel); }
+.settings-tab { color: var(--muted); background: transparent; }
+.settings-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.template-card { color: var(--text); background: var(--panel-raised); border-color: var(--line); }
+.template-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.template-card small { color: var(--muted); }
+.classroom-dark-preview { background: linear-gradient(135deg, #1e1e1e 55%, #007acc 55%); }
+.reading-room-preview { background: linear-gradient(135deg, #faf5e9 55%, #9a4f2c 55%); }
+.warm-dark-preview { background: linear-gradient(135deg, #211a13 55%, #e59a3a 55%); }
+.notebook-preview { background: linear-gradient(135deg, #f8f9ff 55%, #6f4bd8 55%); }

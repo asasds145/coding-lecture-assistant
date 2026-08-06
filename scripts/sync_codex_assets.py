@@ -73,7 +73,7 @@ def toml_basic(value):
 
 def skill_from_command(path):
     """슬래시 명령 1개 → (출력 경로, SKILL.md 내용)."""
-    rel = path.relative_to(ROOT)
+    rel = path.relative_to(ROOT).as_posix()
     fm, body = split_frontmatter(path.read_text(encoding="utf-8"))
     if fm is None:
         ERRORS.append(f"{rel}: 맨 위 frontmatter(--- 블록)가 없음")
@@ -109,7 +109,7 @@ def skill_from_command(path):
 
 def agent_from_subagent(path):
     """서브에이전트 1개 → (출력 경로, TOML 내용)."""
-    rel = path.relative_to(ROOT)
+    rel = path.relative_to(ROOT).as_posix()
     fm, body = split_frontmatter(path.read_text(encoding="utf-8"))
     if fm is None:
         ERRORS.append(f"{rel}: 맨 위 frontmatter(--- 블록)가 없음")
@@ -222,7 +222,10 @@ def main():
 
     for path, content in sorted(wanted.items()):
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
+        # write_text() translates newlines to CRLF on Windows, while --check
+        # compares exact UTF-8 bytes. Generated assets are repository files, so
+        # keep their byte representation stable on every platform.
+        path.write_bytes(content.encode("utf-8"))
         print(f"생성: {path.relative_to(ROOT)}")
     for path in sorted(stale):
         path.unlink()

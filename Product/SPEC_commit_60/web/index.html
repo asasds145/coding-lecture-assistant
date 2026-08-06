@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ko" data-template="classroom-dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>코딩 강의 라이브</title>
+    <link rel="stylesheet" href="/vendor/theme.css">
+    <link rel="stylesheet" href="/styles.css?v=20260806-2">
+    <link rel="stylesheet" href="/templates.css?v=20260806-1">
+    <script src="/vendor/highlight.min.js"></script>
+    <script type="module" src="/src/app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand-block">
+        <span class="brand-mark" aria-hidden="true">☰</span>
+        <div>
+          <strong>코딩 강의 라이브</strong>
+          <span id="session-label" class="muted"></span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="connection-status" class="status-pill" role="status">연결 준비</span>
+        <span class="client-count" title="현재 접속자"><span aria-hidden="true">●</span> <b id="client-count">0</b>명</span>
+        <label class="toggle compact">
+          <input id="caption-toggle" type="checkbox">
+          <span>자막</span>
+        </label>
+        <button id="timeline-open" class="ghost-button" type="button">타임라인</button>
+        <button id="settings-open" class="icon-button" type="button" aria-label="AI 및 프로필 설정">⚙</button>
+      </div>
+    </header>
+
+    <main id="app-grid" class="app-grid">
+      <aside class="explorer-panel panel">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">WORKSPACE</span>
+            <h2>Explorer</h2>
+          </div>
+        </div>
+        <div id="file-tree" class="file-tree" aria-label="수업 파일 목록">
+          <p class="empty-copy">파일 목록을 기다리는 중입니다.</p>
+        </div>
+        <div class="explorer-note">수업 코드는 읽기 전용입니다.</div>
+      </aside>
+
+      <div id="explorer-resize" class="panel-resize-handle" role="separator" aria-label="파일 탐색기 너비 조절" aria-orientation="vertical" tabindex="0"></div>
+
+      <section id="workspace-panel" class="workspace-panel panel">
+        <div class="code-toolbar">
+          <div class="file-identity">
+            <span id="active-language" class="language-dot">{ }</span>
+            <strong id="active-file-label">활성 파일을 기다리는 중</strong>
+          </div>
+          <div class="code-actions">
+            <label class="toggle">
+              <input id="follow-toggle" type="checkbox" checked>
+              <span>강사 화면 따라가기</span>
+            </label>
+            <button id="return-follow" class="accent-button hidden" type="button">강사 화면으로 복귀</button>
+            <button id="download-file" class="ghost-button" type="button" disabled>다운로드</button>
+          </div>
+        </div>
+
+        <div id="follow-banner" class="follow-banner hidden" role="status">
+          <span>AI는 강사 화면 <b id="teacher-file-banner"></b>을 계속 따라가는 중입니다.</span>
+          <button id="banner-return" type="button">복귀</button>
+        </div>
+
+        <div id="code-stage" class="code-stage">
+          <article id="student-code-pane" class="code-pane hidden" aria-label="학생이 선택한 파일">
+            <header><span>내가 보는 파일</span><b id="student-pane-label"></b></header>
+            <pre><code id="student-code" class="code-content hljs" tabindex="0"></code></pre>
+          </article>
+          <article id="teacher-code-pane" class="code-pane" aria-label="강사의 활성 파일">
+            <header><span>강사 화면</span><b id="teacher-pane-label"></b></header>
+            <pre><code id="teacher-code" class="code-content hljs" tabindex="0"></code></pre>
+          </article>
+        </div>
+
+        <section id="caption-panel" class="caption-panel hidden" aria-live="polite">
+          <div class="caption-title">실시간 자막</div>
+          <div id="caption-final" class="caption-final"></div>
+          <div id="caption-partial" class="caption-partial"></div>
+        </section>
+
+        <section id="console-panel" class="console-panel collapsed">
+          <header>
+            <button id="console-toggle" class="console-toggle" type="button" aria-expanded="false" aria-controls="output-console">
+              <span class="console-chevron" aria-hidden="true">›</span>
+              <span>실행 출력</span>
+            </button>
+            <span id="run-status" class="muted">대기</span>
+          </header>
+          <pre id="output-console" aria-live="polite">아직 실행 출력이 없습니다.</pre>
+        </section>
+      </section>
+
+      <div id="ai-resize" class="panel-resize-handle" role="separator" aria-label="AI 패널 너비 조절" aria-orientation="vertical" tabindex="0"></div>
+
+      <aside id="ai-panel" class="ai-panel panel" data-theme="dark">
+        <div class="panel-heading ai-heading">
+          <div>
+            <span class="eyebrow">PERSONAL AI</span>
+            <h2>AI Assistant</h2>
+          </div>
+          <div class="ai-heading-actions">
+            <button id="ai-theme-toggle" class="ai-theme-toggle" type="button" aria-pressed="false">Light</button>
+            <span id="profile-badge" class="profile-badge">초급</span>
+          </div>
+        </div>
+        <div id="ai-notice" class="ai-notice">
+          설정에서 자신의 LLM API 키를 넣으면 완성된 코드 블록의 설명이 여기에 쌓입니다.
+        </div>
+        <div id="feed" class="feed" aria-live="polite"></div>
+        <form id="question-form" class="question-form">
+          <label for="question-input">추가 질문</label>
+          <div>
+            <textarea id="question-input" rows="2" placeholder="지금 코드에서 궁금한 점을 물어보세요."></textarea>
+            <button type="submit" aria-label="질문 보내기">↑</button>
+          </div>
+        </form>
+      </aside>
+    </main>
+
+    <dialog id="settings-dialog" class="app-dialog settings-dialog">
+      <form method="dialog" class="dialog-shell">
+        <header>
+          <div>
+            <span class="eyebrow">LOCAL SETTINGS</span>
+            <h2>수업 화면 설정</h2>
+          </div>
+          <button class="icon-button" value="cancel" aria-label="닫기">×</button>
+        </header>
+        <nav class="settings-tabs" aria-label="설정 범주">
+          <button class="settings-tab active" type="button" data-settings-tab="design">디자인 템플릿</button>
+          <button class="settings-tab" type="button" data-settings-tab="profile">내 학습 프로필</button>
+          <button class="settings-tab" type="button" data-settings-tab="ai">AI 연결</button>
+        </nav>
+        <section class="settings-pane active" data-settings-pane="design">
+          <h3>디자인 템플릿</h3>
+          <div class="template-grid" role="list">
+            <button class="template-card" type="button" data-template-choice="classroom-dark"><span class="template-preview classroom-dark-preview"></span><strong>교실 다크</strong><small>익숙한 코딩 화면</small></button>
+            <button class="template-card" type="button" data-template-choice="reading-room"><span class="template-preview reading-room-preview"></span><strong>리딩 룸</strong><small>종이빛 설명 화면</small></button>
+            <button class="template-card" type="button" data-template-choice="warm-dark"><span class="template-preview warm-dark-preview"></span><strong>웜 다크</strong><small>편안한 앰버 강조</small></button>
+            <button class="template-card" type="button" data-template-choice="notebook"><span class="template-preview notebook-preview"></span><strong>노트북</strong><small>밝고 선명한 바이올렛</small></button>
+          </div>
+          <p class="help-copy">선택 즉시 적용되며 이 브라우저에만 저장됩니다.</p>
+        </section>
+        <section class="settings-pane" data-settings-pane="profile">
+          <h3>내 학습 프로필</h3>
+          <div class="form-grid">
+            <label>설명 수준
+              <select id="profile-level">
+                <option>초급</option>
+                <option>중급</option>
+                <option>고급</option>
+              </select>
+            </label>
+            <label>설명 선호
+              <select id="profile-preference">
+                <option>예제 중심</option>
+                <option>개념 중심</option>
+                <option>짧고 핵심만</option>
+                <option>단계별 자세히</option>
+              </select>
+            </label>
+          </div>
+          <p class="help-copy">프로필은 이 브라우저의 localStorage에만 저장되며 수업 서버로 전송하지 않습니다.</p>
+        </section>
+        <section class="settings-pane" data-settings-pane="ai">
+          <h3>OpenAI-compatible LLM</h3>
+          <div class="form-stack">
+            <label>Provider 이름<input id="llm-provider" autocomplete="off"></label>
+            <label>Chat Completions endpoint<input id="llm-endpoint" type="url" spellcheck="false"></label>
+            <label>Model<input id="llm-model" spellcheck="false"></label>
+            <label>API key<input id="llm-api-key" type="password" autocomplete="off" placeholder="브라우저에서 제공사로 직접 전송"></label>
+            <label class="checkbox-row"><input id="remember-key" type="checkbox"> 이 기기의 localStorage에 키 기억하기</label>
+          </div>
+          <p class="warning-copy">기본값은 탭을 닫으면 지워지는 sessionStorage입니다. 공용 기기에서는 키 기억하기를 사용하지 마세요.</p>
+        </section>
+        <footer id="settings-footer" class="hidden">
+          <button id="clear-key" class="danger-button" type="button">키 지우기</button>
+          <span class="spacer"></span>
+          <button class="ghost-button" value="cancel">취소</button>
+          <button id="settings-save" class="accent-button" value="default">저장</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="timeline-dialog" class="app-dialog timeline-dialog">
+      <div class="dialog-shell">
+        <header>
+          <div>
+            <span class="eyebrow">SESSION STORY</span>
+            <h2>파일 이동 타임라인</h2>
+          </div>
+          <button id="timeline-close" class="icon-button" type="button" aria-label="닫기">×</button>
+        </header>
+        <ol id="timeline-list" class="timeline-list"></ol>
+      </div>
+    </dialog>
+
+    <dialog id="closing-dialog" class="app-dialog closing-dialog">
+      <div class="dialog-shell">
+        <header>
+          <div>
+            <span class="eyebrow">SESSION COMPLETE</span>
+            <h2>최종 수업 리뷰 · 검증 완료</h2>
+          </div>
+        </header>
+        <div id="closing-result" class="closing-result">요약과 수준 점검을 만드는 중입니다…</div>
+        <footer><button id="closing-dismiss" class="accent-button" type="button">확인</button></footer>
+      </div>
+    </dialog>
+
+    <template id="feed-card-template">
+      <article class="explanation-card">
+        <header>
+          <span class="scope-label">블록 설명</span>
+          <time></time>
+        </header>
+        <div class="card-path"></div>
+        <div class="card-content streaming"></div>
+        <footer>
+          <button class="range-toggle ghost-button hidden" type="button" aria-pressed="false" aria-label="강사 코드 범위 표시">코드 범위</button>
+          <button class="expand-card ghost-button" type="button">함수 맥락으로 확장</button>
+        </footer>
+      </article>
+    </template>
+  </body>
+</html>
