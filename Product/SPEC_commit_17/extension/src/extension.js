@@ -4,6 +4,7 @@ const vscode = require('vscode');
 const path = require('path');
 const { ClassroomClient } = require('./classroomClient');
 const { buildViewerUrl, normalizeViewerUrl } = require('./protocol');
+const { discoverClassroomServerUrl } = require('./serverDiscovery');
 const { RunManager } = require('./runManager');
 const { MicrophonePanel } = require('./microphonePanel');
 const {
@@ -32,6 +33,7 @@ let outputChannel = null;
 let pinnedUri = null;
 let studentCount = 0;
 let readyViewerUrl = '';
+let activeServerUrl = '';
 let throttleTimer = null;
 let treeTimer = null;
 let pendingSnapshot = false;
@@ -98,6 +100,7 @@ function deactivate() {
   if (runManager) runManager.dispose();
   if (client) client.close();
   client = null;
+  activeServerUrl = '';
 }
 
 function configuration() {
@@ -122,6 +125,12 @@ async function start() {
     return;
   }
   const config = configuration();
+  const discoveredUrl = await discoverClassroomServerUrl(config.serverUrl);
+  activeServerUrl = discoveredUrl || config.serverUrl;
+  config.serverUrl = activeServerUrl;
+  log(discoveredUrl
+    ? `수업 서버 자동 탐색: ${discoveredUrl}`
+    : `수업 서버 자동 탐색 실패, 설정 주소로 연결: ${config.serverUrl}`);
   let classroomClient;
   try {
     classroomClient = new ClassroomClient(config);
@@ -144,13 +153,6 @@ async function start() {
   pinItem.show();
   setConnectingStatus('connecting');
   classroomClient.connect();
-
-  const url = currentViewerUrl();
-  const choice = await vscode.window.showInformationMessage(
-    `수업 연결을 시작했습니다. 학생 주소: ${url}`,
-    '주소 복사'
-  );
-  if (choice === '주소 복사') await vscode.env.clipboard.writeText(url);
 }
 
 async function stop() {
@@ -171,6 +173,7 @@ async function stop() {
     runManager.setClient(null);
     studentCount = 0;
     readyViewerUrl = '';
+    activeServerUrl = '';
     pinnedUri = null;
     setContext('broadcasting', false);
     setContext('pinned', false);
@@ -206,15 +209,17 @@ function bindClient(classroomClient) {
   classroomClient.on('session.ready', (message) => {
     if (client !== classroomClient) return;
     const config = configuration();
+    const firstReady = !readyViewerUrl;
     readyViewerUrl = normalizeViewerUrl(
       message.viewerUrl,
-      config.serverUrl,
+      activeServerUrl || config.serverUrl,
       config.sessionId,
       config.accessCode
     );
     const count = numericClientCount(message);
     if (count !== null) studentCount = count;
     setActiveStatus();
+    if (firstReady) void offerStudentUrl(readyViewerUrl);
   });
   classroomClient.on('clients', (message) => {
     if (client !== classroomClient) return;
@@ -411,10 +416,18 @@ function currentViewerUrl() {
   if (readyViewerUrl) return readyViewerUrl;
   const config = configuration();
   try {
-    return buildViewerUrl(config.serverUrl, config.sessionId, config.accessCode);
+    return buildViewerUrl(activeServerUrl || config.serverUrl, config.sessionId, config.accessCode);
   } catch (_) {
-    return config.serverUrl;
+    return activeServerUrl || config.serverUrl;
   }
+}
+
+async function offerStudentUrl(url) {
+  const choice = await vscode.window.showInformationMessage(
+    `수업 서버에 연결되었습니다. 학생 주소: ${url}`,
+    '주소 복사'
+  );
+  if (choice === '주소 복사') await vscode.env.clipboard.writeText(url);
 }
 
 async function copyStudentUrl() {
