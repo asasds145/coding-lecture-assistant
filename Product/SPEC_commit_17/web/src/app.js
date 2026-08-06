@@ -189,6 +189,22 @@ function applyExplanationRange(unit) {
   elements.teacherCode.appendChild(bracket);
 }
 
+function scrollExplanationRangeIntoView(unit) {
+  const lines = [...elements.teacherCode.querySelectorAll(".code-line")];
+  if (!unit || unit.path !== state.teacherPath) return;
+  const range = normalizeCodeRange(unit.range ?? unit.changeRange, lines.length);
+  const scroller = elements.teacherCode.closest("pre");
+  if (!range || !scroller) return;
+
+  const firstRect = lines[range.startLine - 1].getBoundingClientRect();
+  const lastRect = lines[range.endLine - 1].getBoundingClientRect();
+  const scrollerRect = scroller.getBoundingClientRect();
+  const rangeTop = firstRect.top - scrollerRect.top + scroller.scrollTop;
+  const rangeHeight = lastRect.bottom - firstRect.top;
+  const targetTop = rangeTop - (scroller.clientHeight - rangeHeight) / 2;
+  scroller.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+}
+
 function refreshExplanationRange() {
   document.querySelectorAll(".explanation-card").forEach((card) => {
     configureRangeCard(card);
@@ -204,13 +220,16 @@ function refreshExplanationRange() {
   applyExplanationRange(activeCard ? cardUnit(activeCard) : null);
 }
 
-function activateRangeCard(card) {
+function activateRangeCard(card, scrollToRange = false) {
   explanationRangeState = reduceExplanationRangeState(explanationRangeState, {
     type: "activate",
     card,
     selectable: isRangeCard(card),
   });
   refreshExplanationRange();
+  if (scrollToRange && explanationRangeState.selected === card) {
+    scrollExplanationRangeIntoView(cardUnit(card));
+  }
 }
 
 function isInteractiveCardDescendant(event, card) {
@@ -244,7 +263,7 @@ function createCard(unit, scope = "block", options = {}) {
   configureRangeCard(card);
   rangeToggle.addEventListener("click", (event) => {
     event.stopPropagation();
-    activateRangeCard(card);
+    activateRangeCard(card, true);
   });
   card.addEventListener("pointerenter", () => {
     explanationRangeState = reduceExplanationRangeState(explanationRangeState, { type: "enter", card });
@@ -256,7 +275,7 @@ function createCard(unit, scope = "block", options = {}) {
   });
   card.addEventListener("click", (event) => {
     if (isInteractiveCardDescendant(event, card)) return;
-    activateRangeCard(card);
+    activateRangeCard(card, true);
   });
   elements.feed.appendChild(card);
   elements.aiNotice.classList.add("hidden");

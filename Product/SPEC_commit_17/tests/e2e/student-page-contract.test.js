@@ -53,7 +53,10 @@ test('AI cards expose code ranges and the teacher pane has range marker styles',
   assert.doesNotMatch(codeLineRule, /padding-right/);
   assert.match(css, /#teacher-code\s*\{[^}]*position:\s*relative[^}]*padding-right:/);
   assert.match(css, /#teacher-code \.ai-explanation-bracket\s*\{[^}]*position:\s*absolute/);
+  assert.match(css, /#teacher-code \.ai-explanation-bracket\s*\{[^}]*background:\s*linear-gradient/);
   assert.doesNotMatch(css, /#teacher-code \.code-line\.ai-explanation-range/);
   assert.match(app, /getBoundingClientRect/);
+  assert.match(app, /scrollExplanationRangeIntoView/);
+  assert.match(app, /scroller\.scrollTo\(\{ top: Math\.max\(0, targetTop\), behavior: "smooth" \}\)/);
   assert.match(css, /data-explanation-label/);
 });

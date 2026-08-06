@@ -371,10 +371,13 @@ button:disabled { opacity: .42; cursor: not-allowed; }
 
 #teacher-code .ai-explanation-bracket {
   position: absolute;
+  left: 48px;
   right: 12px;
-  width: 10px;
-  border: 2px solid rgba(121, 168, 255, .78);
+  border: 2px solid rgba(121, 168, 255, .95);
   border-left: 0;
+  border-radius: 0 5px 5px 0;
+  background: linear-gradient(90deg, rgba(121, 168, 255, .12), rgba(121, 168, 255, .2));
+  box-shadow: inset -10px 0 18px rgba(121, 168, 255, .08), 2px 0 8px rgba(121, 168, 255, .18);
   pointer-events: none;
 }
 
