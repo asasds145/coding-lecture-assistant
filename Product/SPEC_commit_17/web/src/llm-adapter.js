@@ -60,7 +60,12 @@ function tokenFromPayload(payload) {
 }
 
 export class OpenAICompatibleAdapter {
-  constructor({ endpoint, model, getApiKey, fetchImpl = globalThis.fetch }) {
+  // The default must be a wrapper, not a bare `globalThis.fetch` reference: storing the
+  // reference on `this` and calling `this.fetchImpl(...)` invokes fetch with the adapter
+  // as its receiver, which browsers reject ("Can only call Window.fetch on instances of
+  // Window" in WebKit, "Illegal invocation" in Chromium). Wrapping keeps the call on
+  // globalThis while still letting tests inject their own fetchImpl untouched.
+  constructor({ endpoint, model, getApiKey, fetchImpl = (...args) => globalThis.fetch(...args) }) {
     this.endpoint = endpoint;
     this.model = model;
     this.getApiKey = getApiKey;

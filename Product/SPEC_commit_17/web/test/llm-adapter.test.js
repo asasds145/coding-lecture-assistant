@@ -61,6 +61,30 @@ test("OpenAI-compatible adapter parses chunked SSE streams", async () => {
   });
 });
 
+// Every other adapter test injects fetchImpl, so none of them exercise the default.
+// A bare `globalThis.fetch` default used to leak the adapter instance in as fetch's
+// receiver, which browsers reject at runtime while Node's tests stayed green.
+test("default fetchImpl keeps the global receiver", async () => {
+  const originalFetch = globalThis.fetch;
+  let receiver = null;
+  globalThis.fetch = function stubFetch() {
+    receiver = this;
+    return new Response("data: [DONE]\n\n", { status: 200 });
+  };
+  try {
+    const adapter = new OpenAICompatibleAdapter({
+      endpoint: "https://llm.example/v1/chat/completions",
+      model: "lecture-model",
+      getApiKey: () => "student-key",
+    });
+    await adapter.stream([{ role: "user", content: "설명" }]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  assert.equal(receiver, globalThis);
+});
+
 test("missing API key does not start a network call", async () => {
   let calls = 0;
   const adapter = new OpenAICompatibleAdapter({
