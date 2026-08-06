@@ -123,6 +123,8 @@ test('broadcast, Deepgram, AST, persistence, and idempotent end work together', 
   assert.match(ready.viewerUrl, /\?sessionId=lesson-1&code=2468/);
 
   const student = await connect('student');
+  const connected = await student.next('session.connected');
+  assert.equal(Number.isSafeInteger(connected.currentSequence), true);
   assert.equal((await instructor.next('clients', (event) => event.count === 1)).count, 1);
   assertSequenced(await student.next('clients', (event) => event.count === 1));
 

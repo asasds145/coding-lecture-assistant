@@ -22,6 +22,7 @@ import { createTransitionEntry } from "./session-timeline.js";
 import {
   createStudentState,
   normalizeEvent,
+  reconcileServerSequence,
   reduceStudentEvent,
   saveProfile,
   shouldAcceptEvent,
@@ -576,6 +577,7 @@ function handleEvent(raw) {
   const event = normalizeEvent(raw);
   if (!event?.type) return;
   if (event.sessionId && event.sessionId !== sessionId) return;
+  reconcileServerSequence(state, event, localStorage);
   if (!shouldAcceptEvent(state, event, localStorage)) return;
   const outcome = reduceStudentEvent(state, event);
 

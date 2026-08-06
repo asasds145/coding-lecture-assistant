@@ -231,7 +231,10 @@ class ClassroomServer {
     if (role === 'instructor') session.instructor = socket;
     else session.students.add(socket);
     socketSend(socket, privateMessage(session.id, 'session.connected', {
-      role, clientId, count: session.students.size
+      role,
+      clientId,
+      count: session.students.size,
+      currentSequence: role === 'student' ? session.nextSequence : session.nextSequence - 1
     }));
     if (role === 'instructor') {
       const host = request.headers.host || `localhost:${this.address()?.port || this.port}`;
