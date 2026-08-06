@@ -38,6 +38,9 @@ const credentialStores = { sessionStorageRef: sessionStorage, localStorageRef: l
 let llmSettings = loadLlmSettings(localStorage);
 
 const elements = {
+  appGrid: byId("app-grid"),
+  explorerResize: byId("explorer-resize"),
+  aiResize: byId("ai-resize"),
   sessionLabel: byId("session-label"),
   connection: byId("connection-status"),
   clients: byId("client-count"),
@@ -114,6 +117,54 @@ let client;
 let consoleHadOutput = false;
 let explanationRangeState = createExplanationRangeState();
 const CARD_INTERACTIVE_SELECTOR = "button, a, input, select, textarea, summary, [contenteditable='true']";
+
+function setupPanelResize(handle, { property, min, max, direction = 1 }) {
+  const setWidth = (width) => {
+    const clamped = Math.min(max, Math.max(min, width));
+    elements.appGrid.style.setProperty(property, `${clamped}px`);
+    handle.setAttribute("aria-valuenow", String(Math.round(clamped)));
+  };
+
+  handle.setAttribute("aria-valuemin", String(min));
+  handle.setAttribute("aria-valuemax", String(max));
+  handle.addEventListener("pointerdown", (event) => {
+    const startX = event.clientX;
+    const startWidth = Number.parseFloat(getComputedStyle(elements.appGrid).getPropertyValue(property));
+    handle.setPointerCapture(event.pointerId);
+    document.body.classList.add("resizing-panels");
+
+    const move = (moveEvent) => setWidth(startWidth + ((moveEvent.clientX - startX) * direction));
+    const end = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+      document.body.classList.remove("resizing-panels");
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+  });
+
+  handle.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const current = Number.parseFloat(getComputedStyle(elements.appGrid).getPropertyValue(property));
+    const delta = event.key === "ArrowRight" ? 10 : -10;
+    setWidth(current + (delta * direction));
+  });
+}
+
+setupPanelResize(elements.explorerResize, {
+  property: "--explorer-width",
+  min: 220,
+  max: 400,
+});
+setupPanelResize(elements.aiResize, {
+  property: "--ai-width",
+  min: 300,
+  max: 480,
+  direction: -1,
+});
 
 function setConsoleExpanded(expanded) {
   elements.workspacePanel.classList.toggle("console-expanded", expanded);

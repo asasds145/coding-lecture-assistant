@@ -31,7 +31,7 @@
       </div>
     </header>
 
-    <main class="app-grid">
+    <main id="app-grid" class="app-grid">
       <aside class="explorer-panel panel">
         <div class="panel-heading">
           <div>
@@ -44,6 +44,8 @@
         </div>
         <div class="explorer-note">수업 코드는 읽기 전용입니다.</div>
       </aside>
+
+      <div id="explorer-resize" class="panel-resize-handle" role="separator" aria-label="파일 탐색기 너비 조절" aria-orientation="vertical" tabindex="0"></div>
 
       <section id="workspace-panel" class="workspace-panel panel">
         <div class="code-toolbar">
@@ -94,6 +96,8 @@
           <pre id="output-console" aria-live="polite">아직 실행 출력이 없습니다.</pre>
         </section>
       </section>
+
+      <div id="ai-resize" class="panel-resize-handle" role="separator" aria-label="AI 패널 너비 조절" aria-orientation="vertical" tabindex="0"></div>
 
       <aside class="ai-panel panel">
         <div class="panel-heading ai-heading">

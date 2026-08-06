@@ -712,10 +712,30 @@ textarea:focus-visible,
 .client-count span { color: var(--muted); font-size: 7px; }
 
 .app-grid {
+  --explorer-width: 270px;
+  --ai-width: 360px;
   height: calc(100vh - 48px);
-  grid-template-columns: 252px minmax(460px, 1fr) 336px;
+  grid-template-columns: var(--explorer-width) 4px minmax(460px, 1fr) 4px var(--ai-width);
   background: var(--bg);
 }
+
+.panel-resize-handle {
+  position: relative;
+  z-index: 2;
+  min-width: 4px;
+  cursor: col-resize;
+  background: var(--line);
+  touch-action: none;
+}
+.panel-resize-handle::after {
+  content: "";
+  position: absolute;
+  inset: 0 -3px;
+}
+.panel-resize-handle:hover,
+.panel-resize-handle:focus-visible,
+.resizing-panels .panel-resize-handle { background: var(--accent); }
+.resizing-panels { cursor: col-resize; user-select: none; }
 
 .panel { background: var(--panel); }
 .explorer-panel { border-color: var(--line); }
@@ -937,5 +957,8 @@ textarea:focus-visible,
 .timeline-list li::before { background: var(--accent); }
 
 @media (max-width: 1120px) {
-  .app-grid { grid-template-columns: 220px minmax(440px, 1fr) 312px; }
+  .app-grid {
+    --explorer-width: 230px;
+    --ai-width: 320px;
+  }
 }
