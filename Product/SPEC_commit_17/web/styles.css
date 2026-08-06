@@ -640,6 +640,19 @@ body {
   font-size: 13px;
 }
 
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #4b4b4b transparent;
+}
+
+*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: #4b4b4b;
+}
+*::-webkit-scrollbar-thumb:hover { background: #626262; }
+
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
@@ -700,7 +713,7 @@ textarea:focus-visible,
 
 .app-grid {
   height: calc(100vh - 48px);
-  grid-template-columns: 240px minmax(460px, 1fr) 320px;
+  grid-template-columns: 252px minmax(460px, 1fr) 336px;
   background: var(--bg);
 }
 
@@ -922,5 +935,5 @@ textarea:focus-visible,
 .timeline-list li::before { background: var(--accent); }
 
 @media (max-width: 1120px) {
-  .app-grid { grid-template-columns: 210px minmax(440px, 1fr) 300px; }
+  .app-grid { grid-template-columns: 220px minmax(440px, 1fr) 312px; }
 }
