@@ -1010,15 +1010,35 @@ textarea:focus-visible,
   border-radius: 4px;
   color: var(--text);
   background: var(--panel);
+  font-size: 14px;
 }
 .dialog-shell > header,
 .dialog-shell > footer,
 .dialog-shell > section { border-color: var(--line); }
-.dialog-shell .eyebrow { color: var(--blue); }
+.dialog-shell .eyebrow { color: var(--blue); font-size: 11px; }
+.dialog-shell h2 { font-size: 16px; }
+.dialog-shell h3 { font-size: 14px; }
+.dialog-shell .ghost-button,
+.dialog-shell .accent-button,
+.dialog-shell .danger-button { font-size: 12px; }
+.dialog-shell .icon-button { font-size: 18px; }
+.form-grid label,
+.form-stack label { font-size: 12px; }
 .form-grid select,
-.form-stack input { border-color: #454545; border-radius: 3px; color: var(--text); background: #333; }
+.form-stack input {
+  border-color: #454545;
+  border-radius: 3px;
+  color: var(--text);
+  background: #333;
+  font-size: 13px;
+}
+.help-copy,
+.warning-copy { font-size: 12px; }
 .timeline-list li { border-color: var(--line-strong); }
 .timeline-list li::before { background: var(--accent); }
+.timeline-list li { font-size: 13px; }
+.timeline-list time { font-size: 11px; }
+.closing-result { font-size: 14px; }
 
 @media (max-width: 1120px) {
   .app-grid {
