@@ -3,9 +3,9 @@
 계층: Topic
 상태: 합의됨
 태그: [아이디어, 기능, AI에이전트, 사용자]
-근거: [Source/ideation-meeting-1-transcript.md, Source/planning-meeting-1-transcript.md, Source/planning-meeting-2-transcript.md, Source/live-code-broadcast_and_ai-assistant.md, Source/Question.md]
+근거: [Source/ideation-meeting-1-transcript.md, Source/planning-meeting-1-transcript.md, Source/planning-meeting-2-transcript.md, Source/live-code-broadcast_and_ai-assistant.md, Source/Question.md, Source/teacher-hosted-class-server.md, Source/fetch-receiver-binding-failure.md]
 생성: 2026-08-05
-갱신: 2026-08-05
+갱신: 2026-08-06
 ---
 
 # 실시간 코딩 강의 보조 AI
@@ -41,8 +41,8 @@
 
 | 층 | 상태 | 페이지 |
 |---|---|---|
-| 코드 방송 (LAN, 읽기 전용) | **v0.5.1 구현 완료** | [[live-code-broadcast|Live Code Broadcast]] |
-| AI 설명 패널 | 설계 완료, 미착수 | [[ai-explanation-assistant|AI 설명 도우미]] |
+| 코드 방송 (LAN, 읽기 전용) | **SPEC_commit_17 구현물, 첫 리허설(8/6)** | [[live-code-broadcast|Live Code Broadcast]] |
+| AI 설명 패널 | 구현 시작 — 학생 웹 "나만의 설명" 패널 동작 | [[ai-explanation-assistant|AI 설명 도우미]] |
 
 여기에 두 지원 시스템이 붙는다: [[speech-to-text-toolchain|음성 전사]](후보 3안
 공존 + 도입 보류, `모순`)와 [[explanation-validation|설명 검증]](범위 축소 논쟁,
@@ -56,8 +56,8 @@ Trello로 질문을 카테고리화해([[team-process|팀 운영]] 참고) 다�
 1. **어떤 기술로 강사의 말을 전사하는가** → [[speech-to-text-toolchain|음성
    전사]] — 조사 2건이 나왔으나 결정은 보류.
 2. **강사의 편집기를 어떻게 송출하는가** → [[live-code-broadcast|방송 계층]] —
-   기존 구현 재사용. 단 채널은 [[broadcast-transport-choice|SSE ↔ WebSocket
-   모순]].
+   채널은 [[broadcast-transport-choice|WebSocket 통일]]로 합의됐고, 서버는
+   [[class-server-hosting|교사 컴퓨터의 프로세스]]로 정해졌다.
 3. **코드 해석 범위를 어디로 두는가** → [[code-block-level-explanation|코드 블록
    단위 설명]] — 완성된 문장 또는 작은 블록.
 4. **여러 파일을 오갈 때 맥락 유지** → [[lecture-session-context|수업 세션
@@ -72,7 +72,7 @@ Trello로 질문을 카테고리화해([[team-process|팀 운영]] 참고) 다�
 - [[personalized-explanation|개인화된 설명]] — "왜 각자 화면인가"의 답이자 목표.
 - [[code-block-level-explanation|코드 블록 단위 설명]] — 설명의 단위.
 - [[lecture-target-audience|타깃 학습자]] — 중고등 수업 존재 여부는 여전히 "피셜".
-- [[llm-call-path-and-api-key|LLM 호출 경로와 API 키]] — 최우선 미결.
+- [[llm-call-path-and-api-key|LLM 호출 경로와 API 키]] — BYOK로 결정됐다.
 - [[transcript-code-linking|전사-코드 연결]] — 발화와 코드를 시점으로 묶는 뼈대.
 
 ## 아이디어 회의에서 받은 공격과 방어 (이력)

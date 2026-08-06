@@ -18,10 +18,10 @@
 
 - [[live-coding-lecture-assistant|실시간 코딩 강의 보조 AI]] — 제품 허브. 형태,
   기획 5대 질문, 핵심 개념.
-- [[live-code-broadcast|Live Code Broadcast]] — 코드 방송 계층. v0.5.1 구현 완료,
-  유일하게 검증된 부분.
+- [[live-code-broadcast|Live Code Broadcast]] — 코드 방송 계층. SPEC_commit_17
+  구현물(수업 서버 + 확장 + 학생 웹), 첫 리허설 완료.
 - [[ai-explanation-assistant|AI 설명 도우미]] — AI 패널 계층. 역할·트리거·컨텍스트
-  설계 완료, 구현 미착수.
+  설계 완료, 학생 웹 패널 구현 시작.
 - [[speech-to-text-toolchain|음성 전사 도구 선택]] — 강사 발화 층. 후보 3안 공존 +
   도입 보류 (`모순`).
 - [[explanation-validation|설명 검증]] — 검증 층. 전면 파이프라인 ↔ 종료 시 1회
@@ -45,6 +45,9 @@
 
 ## 최근 빌드
 
+- `build_24_4fa0c81` — 구현 피드백 반영. 서버 위치 결정 1건과 첫 리허설·버그
+  기록 3건을 넣어 전송 방식 모순과 LLM 호출 경로 미결을 닫고, 구현 교훈 개념
+  4개와 호스팅 결정 1개를 세웠다. STT 모순은 새 증거와 함께 유지.
 - `build_16_f4e4cf3` — 주제 확정 반영. 기획 회의 2건과 설계·조사 문서 9건을 넣어
   제품 주제 4개를 세우고 후보 4개를 폐기했다. 문서 간 모순 2건(전송 방식, 검증
   범위) 발견. 상세는 `WIKI/_meta/build-logs/` 참고.

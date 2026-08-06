@@ -3,9 +3,9 @@
 계층: Topic
 상태: 모순
 태그: [기술스택, 데이터, 운영]
-근거: [Source/ideation-meeting-1-transcript.md, Source/deepgram-stt-comparison.md, Source/skill.md, Source/planning-meeting-2-transcript.md, Source/planning-meeting-1-transcript.md]
+근거: [Source/ideation-meeting-1-transcript.md, Source/deepgram-stt-comparison.md, Source/skill.md, Source/planning-meeting-2-transcript.md, Source/planning-meeting-1-transcript.md, Source/teacher-hosted-class-server.md, Source/instructor-reconnect-and-session-lifecycle.md, Source/run-output-panel-collapse.md]
 생성: 2026-08-05
-갱신: 2026-08-05
+갱신: 2026-08-06
 ---
 
 # 음성 전사 도구 선택
@@ -15,7 +15,9 @@
 공유한다. 아이디어 회의 시점에는 개념 하나였지만, 기획 단계에서 조사 문서 2건과
 회의 토론이 쌓이며 제품의 독립 서브시스템이 됐다.
 
-**이 페이지는 `모순` 상태다** — 1차 후보 추천이 갈리고, 도입 여부 자체도 보류됐다.
+**이 페이지는 `모순` 상태다** — 1차 후보 추천이 갈리고, 도입 여부 자체도
+보류됐다. 8/5 서버 위치 결정이 Deepgram 쪽으로 기울었지만(아래 "새 증거"),
+앞선 두 문서와의 관계가 Source에서 명시적으로 닫히지 않았다.
 
 ## 전사의 목적 — 자막이 아니라 맥락
 
@@ -55,6 +57,20 @@
 필요할까"를 제기했고, 김태훈이 "이번 커밋은 미뤄두고 일단 MVP 제작해서 보고
 그다음에"로 정리했다. 즉 현재 상태는 **후보 3안 공존 + 결정 보류**다. 합의는
 사람이 Source에서 한다.
+
+### 새 증거 — 8/5 서버 위치 결정이 Deepgram을 전제로 아키텍처를 그렸다
+
+`Source/teacher-hosted-class-server.md`(김태훈, 8/5, commit `1466619`, main
+merge)의 결정 3: "**Deepgram API 키는 교사 컴퓨터에 입력·보관한다.** 교사
+컴퓨터의 수업 서버가 마이크 오디오를 Deepgram으로 중계하고 전사 결과를 학생에게
+방송한다." — 확정 아키텍처에 Deepgram 중계가 포함됐다
+([[class-server-hosting|수업 서버 호스팅]]). 구현물에도 흔적이 있다: 서버 DB에
+`transcripts` 테이블이 있고(리허설 문서), 학생 웹에 자막 패널이 존재한다(실행
+출력 패널 문서).
+
+다만 이 문서는 Azure·OpenAI 후보나 실측 비교(최종 선정 조건), MVP 보류와의
+관계를 언급하지 않는다. **Deepgram 채택이 3안 비교의 종결인지, 도입 시점은
+언제인지는 여전히 Source에서 닫히지 않았다** — 그래서 `모순`을 유지한다.
 
 ## 후보 비교 요약 (비교 문서 기준)
 

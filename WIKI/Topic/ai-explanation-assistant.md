@@ -3,9 +3,9 @@
 계층: Topic
 상태: 합의됨
 태그: [기능, AI에이전트, 사용자]
-근거: [Source/live-code-broadcast_and_ai-assistant.md, Source/planning-meeting-1-transcript.md, Source/planning-meeting-2-transcript.md, Source/code-unit.md]
+근거: [Source/live-code-broadcast_and_ai-assistant.md, Source/planning-meeting-1-transcript.md, Source/planning-meeting-2-transcript.md, Source/code-unit.md, Source/fetch-receiver-binding-failure.md]
 생성: 2026-08-05
-갱신: 2026-08-05
+갱신: 2026-08-06
 ---
 
 # AI 설명 도우미 계층
@@ -13,7 +13,10 @@
 [[live-coding-lecture-assistant|실시간 코딩 강의 보조 AI]]의 위층. 학생 화면의
 코드 뷰 오른쪽 **AI 패널**에 강사가 작성 중인 코드에 대한 설명이 쌓이고, 클릭하면
 펼쳐지며, 하단 프롬프트 창으로 추가 질문을 할 수 있다.
-[[live-code-broadcast|방송 계층]] 위에 얹히며 **아직 미착수다**.
+[[live-code-broadcast|방송 계층]] 위에 얹힌다. **구현이 시작됐다** —
+SPEC_commit_17 구현물의 학생 웹에 "나만의 설명" 패널이 동작하며, 코드 블록마다
+설명 카드가 생성된다. 첫 리허설에서 잡은 어댑터 버그는
+[[builtin-method-receiver-binding|수신자 바인딩]] 참고.
 
 ## AI의 역할 — 실시간 해설자가 아니다
 
@@ -40,8 +43,8 @@
 
 ## 프롬프트 컨텍스트 계층
 
-프롬프트는 **학생 브라우저에서** 조립한다(실행 위치 결정과 호출 경로 미결은
-[[llm-call-path-and-api-key|LLM 호출 경로와 API 키]] 참고).
+프롬프트는 **학생 브라우저에서** 조립한다. 호출 경로도 학생 브라우저 직접 +
+BYOK로 결정됐다([[llm-call-path-and-api-key|LLM 호출 경로와 API 키]] 참고).
 
 | 계층 | 출처 | 갱신 |
 |---|---|---|
@@ -66,10 +69,9 @@
 ## 비용 구조 — 호출 수가 학생 수에 비례한다
 
 학생별 독립 실행이므로 수업 1회(50분)에 3,000~6,000회로 추정된다(공용 1회
-호출이면 100~200회). 완화안인 tier 버킷화(호출 1/10)는
-[[personalized-explanation|개인화된 설명]]에, 캐싱을 위한 중계 전제는
-[[llm-call-path-and-api-key|호출 경로]]에 정리했다. 소규모(5명) 실측이 구현 전
-검증 항목이다.
+호출이면 100~200회). 완화안이던 tier 버킷화(호출 1/10)는 중계가 사실상
+전제였으므로 BYOK 결정과 함께 닫혔다([[llm-call-path-and-api-key|호출 경로]]
+참고) — 비용은 각 학생의 키에 걸린다. 소규모(5명) 실측이 구현 전 검증 항목이다.
 
 ## Follow 모드와의 상호작용 (팀 확인 필요)
 
@@ -82,8 +84,9 @@
 
 코드 방송은 항상 살아 있고 AI 패널만 degrade한다. 가장 위험한 경우는 강의실
 전체가 외부 차단인 상황 — 전원 오프라인, 사실상 AI 기능 없음. 학교 네트워크
-정책은 통제 밖이므로 구현 전 검증 1순위다(확장 중계 방식을 택하면 강사 인터넷만
-필요해져 이 위험이 사라진다).
+정책은 통제 밖이므로 구현 전 검증 1순위다. 확장 중계라면 사라졌을 위험이지만,
+BYOK 결정으로 알고 감수하는 리스크가 됐다. 실제 구현의 실패 문구도 이 저하를
+따른다 — "AI 연결 실패: … 코드 방송과 자막은 계속 이용할 수 있습니다."
 
 ## 검증과의 관계
 
@@ -93,7 +96,7 @@ AI는 언젠가 반드시 틀린 설명을 내보낸다. 검증 시스템의 설
 
 ## 미결 (Source에 명시된 것)
 
-- 호출 경로와 API 키 (최우선) — [[llm-call-path-and-api-key|상세]]
+- ~~호출 경로와 API 키~~ — BYOK로 결정됐다([[llm-call-path-and-api-key|상세]])
 - 프로필을 무엇으로 채우는가 — 자가 신고? 진단 퀴즈? 질문 이력?
 - 이미 설명된 코드를 수정하면 기존 설명 갱신인가 새 항목인가
 - 30명 동시 질문의 비용 상한·속도 제한·부적절 질문 필터

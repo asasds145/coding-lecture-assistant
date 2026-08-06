@@ -3,18 +3,18 @@
 계층: Topic
 상태: 합의됨
 태그: [기능, 기술스택]
-근거: [Source/live-code-broadcast-implementation-overview.md, Source/live-code-broadcast_and_ai-assistant.md, Source/planning-meeting-2-transcript.md]
+근거: [Source/live-code-broadcast-implementation-overview.md, Source/live-code-broadcast_and_ai-assistant.md, Source/planning-meeting-2-transcript.md, Source/teacher-hosted-class-server.md, Source/instructor-reconnect-and-session-lifecycle.md, Source/run-output-panel-collapse.md, Source/fetch-receiver-binding-failure.md]
 생성: 2026-08-05
-갱신: 2026-08-05
+갱신: 2026-08-06
 ---
 
 # Live Code Broadcast — 코드 방송 계층
 
 [[live-coding-lecture-assistant|실시간 코딩 강의 보조 AI]]의 두 층 가운데 아래층.
 강사의 VS Code 작업 폴더·활성 파일·파이썬 실행 출력을 강의실 LAN으로 학생
-브라우저에 중계한다. **v0.5.1 기준 구현이 완료되어 실제 네트워크에서 검증된
-유일한 층이다** (`Stream_Lecture` 저장소, 커밋 3개). 위층인
-[[ai-explanation-assistant|AI 설명 도우미]]는 이 방송 위에 얹히며 아직 미착수다.
+브라우저에 중계한다. v0.5.1(`Stream_Lecture` 저장소)에서 검증된 구조를 이어받아
+**SPEC_commit_17 구현물(수업 서버 + 확장 + 학생 웹)이 존재하고, 8/6 첫 리허설을
+거쳤다.** 리허설이 드러낸 결함 2건은 아래 절에.
 
 ## 무엇인가
 
@@ -24,11 +24,14 @@
 대체하는 것이 목적 — 왜 각자 화면이어야 하는가는
 [[personalized-explanation|개인화]]에 정리돼 있다.
 
-## 아키텍처 결정 — 확장이 전부 서빙한다 (안 A)
+## 아키텍처 — 수업 서버는 교사 컴퓨터의 프로세스
 
-VS Code 확장이 강사 노트북에서 작은 평문 HTTP 서버를 띄우고, 정적 학생
-페이지(highlight.js 내장)와 실시간 스트림, `GET /api/file`을 **같은 origin**에서
-서빙한다. AI 호출만 학생 브라우저에서 외부로 나간다.
+v0.5.1의 "확장이 곧 서버"(안 A)에서 출발해, 수업 서버의 역할(이벤트 방송,
+Deepgram 중계, `sequence` 관리·복구, 저장)을 흡수한 **교사 컴퓨터에서 실행되는
+프로세스**로 확정됐다 — 결정 경위와 대가는 [[class-server-hosting|수업 서버
+호스팅]]. 실시간 채널은 [[broadcast-transport-choice|WebSocket 통일]]로
+합의됐고(v0.5.1의 SSE를 대체), 저장은 SQLite 파일 DB다. 학생 접속은 기존대로
+LAN 직결(IP + URL 안내).
 
 기각·보류된 대안과 이유(설계 문서 §3.2):
 
@@ -50,19 +53,36 @@ VS Code 확장이 강사 노트북에서 작은 평문 HTTP 서버를 띄우고,
 - **비밀 파일 제외 기본 활성** — `.env`·`.git`·`.venv`·`node_modules`는 목록에도
   안 보이고 전송도 안 된다.
 - **오프라인 문법 강조** — highlight.js 내장, CDN 의존 없음.
-- **SSE 단방향 스트림** — 단, 이 결정은 이후 Source에서 갈라졌다.
-  [[broadcast-transport-choice|전송 방식 선택]]이 현재 `모순` 상태다.
+- ~~SSE 단방향 스트림~~ — 이후 Source에서 갈라졌다가
+  [[broadcast-transport-choice|WebSocket 통일]]로 합의되며 대체됐다.
 
-## 기능 현황 (v0.5.1)
+## 기능 현황
 
-작업 폴더 전체 방송(탐색기 트리, 생성·삭제 실시간 반영) · Follow 모드(기본 ON,
-학생이 다른 파일을 열면 화면 분할) · 고정(Pin) · 파이썬 실행 방송(전용 Run 버튼,
-`input()` 동작, 인터프리터 자동 탐지) · 학생 UX(줄 번호, 현재 줄, 강사 선택
-하이라이트, 출력 콘솔, 접속자 수, 다운로드) · 선택적 접속 코드(인증 아님).
+v0.5.1: 작업 폴더 전체 방송(탐색기 트리, 생성·삭제 실시간 반영) · Follow
+모드(기본 ON, 학생이 다른 파일을 열면 화면 분할) · 고정(Pin) · 파이썬 실행
+방송(전용 Run 버튼, `input()` 동작, 인터프리터 자동 탐지) · 학생 UX(줄 번호,
+현재 줄, 강사 선택 하이라이트, 출력 콘솔, 접속자 수, 다운로드) · 선택적 접속
+코드(인증 아님).
+
+SPEC_commit_17 구현물에서는 여기에 세션 수명주기(`Start Class`/`End Class`,
+SQLite 저장), 학생 웹의 자막 패널, 그리고
+[[ai-explanation-assistant|AI 설명 도우미]]의 "나만의 설명" 패널이 더해졌다.
 
 실행 출력 방송(`runStart`/`output`/`runEnd`)은 방송 기능이면서 동시에
 [[ai-explanation-assistant|AI 설명 도우미]]의 컨텍스트 재료다 — 강사가 방금
 일으킨 트레이스백은 수업에서 교육 가치가 가장 높은 순간이다.
+
+## 첫 리허설이 드러낸 결함 (8/6)
+
+확장을 VSIX로 설치하고 `Start Class` → `End Class` → 다시 `Start Class`를 누른
+첫 리허설에서 결함 2건이 드러났다. 겉증상은 하나(무한 `재연결 중`)지만 뿌리는
+둘이고, 수정 제안은 같은 알림 UI 자리를 공유한다:
+
+- [[reconnect-permanent-rejection|재연결 정책]] — 재시도해도 소용없는 영구
+  거절(4409/4429)을 close code로 구분하지 않고 무한 재시도하며, 이미 도착한 거절
+  사유를 사람에게 보여주지 않는다.
+- [[session-id-lifecycle|세션 ID 수명]] — ID는 1회용인데 기본값은 고정 문자열
+  `classroom`이라, 정상 사용만으로 다음 수업을 영원히 시작할 수 없게 된다.
 
 ## 평문 HTTP의 대가
 
@@ -78,6 +98,12 @@ VS Code 확장이 강사 노트북에서 작은 평문 HTTP 서버를 띄우고,
 
 - [[selection-restore-pattern|재렌더링 선택 복원 패턴]] — 전문 스냅샷 동기화의
   부작용(학생 드래그 선택 소멸)을 문자 오프셋 저장/복원으로 해결한 기록.
+- [[builtin-method-receiver-binding|내장 메서드 수신자 바인딩]] — 학생 웹 LLM
+  어댑터에서 `fetch`를 값으로 떼어내 생긴 "AI 연결 실패". DI 기본값이 테스트
+  사각지대가 된다는 일반 교훈 포함.
+- [[run-output-panel-layout|실행 출력 패널 레이아웃]] — `display: none`과 그리드
+  자동 배치가 겹친 레이아웃 붕괴. 분할선·접기 설계, 그리고 jsdom으로는 못 잡는
+  회귀라는 테스트 교훈.
 
 ## 알려진 한계와 배포 함정
 

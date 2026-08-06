@@ -3,9 +3,9 @@
 계층: Domain
 상태: 합의됨
 태그: [아이디어, 강남구]
-근거: [Source/ideation-meeting-1-transcript.md, Source/planning-meeting-1-transcript.md, Source/planning-meeting-2-transcript.md]
+근거: [Source/ideation-meeting-1-transcript.md, Source/planning-meeting-1-transcript.md, Source/planning-meeting-2-transcript.md, Source/teacher-hosted-class-server.md, Source/fetch-receiver-binding-failure.md]
 생성: 2026-08-05
-갱신: 2026-08-05
+갱신: 2026-08-06
 ---
 
 # 제품 — 아이디어 후보에서 확정까지
@@ -20,9 +20,10 @@
 
 - [[live-coding-lecture-assistant|실시간 코딩 강의 보조 AI]] — 제품 허브. 형태,
   5대 질문, 핵심 개념.
-- [[live-code-broadcast|Live Code Broadcast]] — 코드 방송 계층. **유일하게 구현이
-  끝난 부분**(v0.5.1).
-- [[ai-explanation-assistant|AI 설명 도우미]] — AI 패널 계층. 설계 완료, 미착수.
+- [[live-code-broadcast|Live Code Broadcast]] — 코드 방송 계층. v0.5.1에서
+  SPEC_commit_17 구현물로 발전, 첫 리허설(8/6)을 거쳤다.
+- [[ai-explanation-assistant|AI 설명 도우미]] — AI 패널 계층. 학생 웹 "나만의
+  설명" 패널로 구현이 시작됐다.
 - [[speech-to-text-toolchain|음성 전사 도구 선택]] — 강사 발화 층. 후보 3안 공존,
   도입 보류 (`모순`).
 - [[explanation-validation|설명 검증]] — 검증 층. 시점·범위 논쟁 중 (`모순`).
