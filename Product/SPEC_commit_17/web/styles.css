@@ -348,7 +348,7 @@ button:disabled { opacity: .42; cursor: not-allowed; }
   cursor: text;
 }
 
-.code-line { display: inline; min-height: 1.65em; }
+.code-line { position: relative; display: block; min-height: 1.65em; padding-right: 132px; }
 .line-code:empty::after { content: " "; }
 .code-line::before {
   content: attr(data-line);
@@ -363,6 +363,21 @@ button:disabled { opacity: .42; cursor: not-allowed; }
 .code-line.current { background: rgba(255, 255, 255, .035); }
 .code-line.current::before { color: var(--accent); }
 .teacher-selection { border-radius: 2px; background: rgba(121, 168, 255, .32); color: inherit; }
+
+.code-line.ai-explanation-range {
+  background: rgba(121, 168, 255, .07);
+  box-shadow: inset -2px 0 rgba(121, 168, 255, .72);
+}
+
+.code-line.ai-explanation-range-start::after {
+  content: attr(data-explanation-label);
+  position: absolute;
+  top: 2px;
+  right: 10px;
+  color: var(--blue);
+  font: 9px/1.4 var(--mono);
+  white-space: nowrap;
+}
 
 .caption-panel {
   max-height: 112px;
@@ -466,6 +481,9 @@ button:disabled { opacity: .42; cursor: not-allowed; }
   border-radius: 10px;
   background: var(--panel-raised);
   box-shadow: 0 8px 28px rgba(0, 0, 0, .14);
+}
+.explanation-card.range-selected {
+  border-color: rgba(121, 168, 255, .65);
 }
 .explanation-card > header { display: flex; align-items: center; justify-content: space-between; }
 .explanation-card time { color: var(--muted); font-size: 9px; }

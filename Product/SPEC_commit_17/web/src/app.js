@@ -1,4 +1,5 @@
 import { renderCode } from "./code-renderer.js";
+import { formatCodeRange, normalizeCodeRange } from "./code-range.js";
 import { ExplanationCoordinator } from "./explanation-coordinator.js";
 import {
   clearApiKey,
@@ -105,6 +106,8 @@ const visitedPaths = new Set();
 const pendingFileRequests = new Map();
 let client;
 let consoleHadOutput = false;
+let hoveredExplanationCard = null;
+let selectedExplanationCard = null;
 
 function setConsoleExpanded(expanded) {
   elements.workspacePanel.classList.toggle("console-expanded", expanded);
@@ -137,16 +140,62 @@ function setAiNotice(message, kind = "info") {
   elements.aiNotice.classList.remove("hidden");
 }
 
+function cardUnit(card) {
+  return cardMetadata.get(card)?.unit ?? null;
+}
+
+function applyExplanationRange(unit) {
+  const lines = [...elements.teacherCode.querySelectorAll(".code-line")];
+  lines.forEach((line) => {
+    line.classList.remove("ai-explanation-range", "ai-explanation-range-start");
+    line.removeAttribute("data-explanation-label");
+  });
+  if (!unit || unit.path !== state.teacherPath) return;
+  const range = normalizeCodeRange(unit.range ?? unit.changeRange, lines.length);
+  if (!range) return;
+  lines.forEach((line, index) => {
+    const lineNumber = index + 1;
+    if (lineNumber < range.startLine || lineNumber > range.endLine) return;
+    line.classList.add("ai-explanation-range");
+    if (lineNumber === range.startLine) {
+      line.classList.add("ai-explanation-range-start");
+      line.dataset.explanationLabel = `AI 설명 범위 ${range.startLine}–${range.endLine}`;
+    }
+  });
+}
+
+function refreshExplanationRange() {
+  document.querySelectorAll(".explanation-card.range-selected").forEach((card) => card.classList.remove("range-selected"));
+  const activeCard = hoveredExplanationCard || selectedExplanationCard;
+  if (selectedExplanationCard) selectedExplanationCard.classList.add("range-selected");
+  applyExplanationRange(activeCard ? cardUnit(activeCard) : null);
+}
+
 function createCard(unit, scope = "block", options = {}) {
   const card = elements.cardTemplate.content.firstElementChild.cloneNode(true);
   const scopeNames = { block: "블록 설명", function: "함수 맥락", file: "파일 · 프로젝트", question: "추가 질문" };
   card.querySelector(".scope-label").textContent = options.title || scopeNames[scope] || "설명";
   card.querySelector("time").textContent = timeLabel();
-  card.querySelector(".card-path").textContent = options.pathLabel || displayPath(unit?.path || state.teacherPath);
+  const unitRange = normalizeCodeRange(unit?.range ?? unit?.changeRange);
+  card.querySelector(".card-path").textContent = options.pathLabel || formatCodeRange(unit || { path: state.teacherPath });
   const expandButton = card.querySelector(".expand-card");
   if (scope === "question") expandButton.classList.add("hidden");
   expandButton.addEventListener("click", () => expandCard(card));
   cardMetadata.set(card, { unit, scope, content: "" });
+  if (unitRange) {
+    card.addEventListener("pointerenter", () => {
+      hoveredExplanationCard = card;
+      refreshExplanationRange();
+    });
+    card.addEventListener("pointerleave", () => {
+      if (hoveredExplanationCard === card) hoveredExplanationCard = null;
+      refreshExplanationRange();
+    });
+    card.addEventListener("click", () => {
+      selectedExplanationCard = selectedExplanationCard === card ? null : card;
+      refreshExplanationRange();
+    });
+  }
   elements.feed.appendChild(card);
   elements.aiNotice.classList.add("hidden");
   scrollFeed();
@@ -185,6 +234,7 @@ const explanationCoordinator = new ExplanationCoordinator({
     const metadata = cardMetadata.get(card);
     if (metadata) Object.assign(metadata, { unit, scope, content: "" });
     card.querySelector(".scope-label").textContent = "블록 설명";
+    card.querySelector(".card-path").textContent = formatCodeRange(unit);
     const expandButton = card.querySelector(".expand-card");
     expandButton.textContent = "함수 맥락으로 확장";
     expandButton.disabled = false;
@@ -316,6 +366,7 @@ function renderCodeLayout() {
     currentLine: state.currentLine,
     teacherSelection: state.teacherSelection,
   });
+  refreshExplanationRange();
 
   if (split) {
     elements.studentPaneLabel.textContent = displayPath(state.viewedPath);
@@ -585,6 +636,11 @@ elements.timelineOpen.addEventListener("click", () => {
 elements.timelineClose.addEventListener("click", () => elements.timelineDialog.close());
 elements.closingDismiss.addEventListener("click", () => elements.closingDialog.close());
 elements.questionForm.addEventListener("submit", askQuestion);
+document.addEventListener("click", (event) => {
+  if (event.target.closest?.(".explanation-card")) return;
+  selectedExplanationCard = null;
+  refreshExplanationRange();
+});
 
 client = new StudentWebSocketClient({
   baseUrl: location.origin,

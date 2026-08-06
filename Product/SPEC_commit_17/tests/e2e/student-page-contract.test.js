@@ -32,3 +32,14 @@ test('student transport is WebSocket-only and API credentials stay local', () =>
   assert.match(llm, /localStorageRef/);
   assert.match(llm, /Authorization: `Bearer \$\{apiKey\}`/);
 });
+
+test('AI cards expose code ranges and the teacher pane has range marker styles', () => {
+  const app = read('web/src/app.js');
+  const css = read('web/styles.css');
+  assert.match(app, /formatCodeRange/);
+  assert.match(app, /ai-explanation-range/);
+  assert.match(app, /pointerenter/);
+  assert.match(app, /pointerleave/);
+  assert.match(css, /\.code-line\.ai-explanation-range/);
+  assert.match(css, /data-explanation-label/);
+});
