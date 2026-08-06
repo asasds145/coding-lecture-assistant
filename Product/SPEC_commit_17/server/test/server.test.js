@@ -233,7 +233,7 @@ test('file.request is private control and inactive snapshots do not replace acti
   assert.equal(instructor.history.some((event) => event.requestId === 'request-3'), false);
 });
 
-test('resume replays a small gap and rebroadcasts tree plus active snapshot for a large gap', async (t) => {
+test('resume replays a small gap and restores the latest tree plus active snapshot', async (t) => {
   const { connect } = await makeHarness(t, { replayLimit: 3 });
   const instructor = await connect('instructor');
   await instructor.next('session.ready');
@@ -256,8 +256,16 @@ test('resume replays a small gap and rebroadcasts tree plus active snapshot for 
   const recoveredSnapshot = await reconnecting.next('file.snapshot', (event) => event.recovery === true);
   assert.equal(recoveredTree.recoveredFromSequence, originalTree.sequence);
   assert.equal(recoveredSnapshot.recoveredFromSequence, originalSnapshot.sequence);
-  assert.ok(recoveredTree.sequence > originalSnapshot.sequence);
-  assert.ok(recoveredSnapshot.sequence > recoveredTree.sequence);
+  assert.equal(recoveredTree.sequence, originalTree.sequence);
+  assert.equal(recoveredSnapshot.sequence, originalSnapshot.sequence);
+
+  const currentSequence = Math.max(...reconnecting.history
+    .map((event) => event.sequence)
+    .filter(Number.isSafeInteger));
+  const refreshed = await connect('student', 'lesson-1', '2468', false);
+  refreshed.ws.send(JSON.stringify({ type: 'session.resume', afterSequence: currentSequence }));
+  assert.equal((await refreshed.next('tree', (event) => event.recovery === true)).sequence, originalTree.sequence);
+  assert.equal((await refreshed.next('file.snapshot', (event) => event.recovery === true)).sequence, originalSnapshot.sequence);
 });
 
 test('thirty students connect and the thirty-first receives an explicit class-full close', async (t) => {

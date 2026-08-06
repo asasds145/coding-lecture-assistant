@@ -629,7 +629,7 @@ button:disabled { opacity: .42; cursor: not-allowed; }
   --warning: #d7ba7d;
   --danger: #f14c4c;
   --radius: 4px;
-  --mono: Consolas, Monaco, "Courier New", monospace;
+  --mono: Consolas, "Noto Sans KR", "Malgun Gothic", "DejaVu Sans Mono", monospace;
   --sans: "Segoe UI", Pretendard, system-ui, sans-serif;
 }
 
@@ -832,6 +832,9 @@ textarea:focus-visible,
   padding: 12px 0 28px;
   color: #d4d4d4;
   font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-weight: 400;
+  letter-spacing: 0;
   font-size: 14px;
   line-height: 1.6;
 }

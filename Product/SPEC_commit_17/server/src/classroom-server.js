@@ -379,32 +379,38 @@ class ClassroomServer {
 
   resumeStudent(session, socket, afterSequence) {
     const current = session.nextSequence - 1;
-    if (afterSequence >= current) return;
-    const firstReplay = session.replay[0]?.sequence ?? session.nextSequence;
-    const largeGap = current - afterSequence > this.replayLimit || afterSequence + 1 < firstReplay;
-    if (largeGap) {
+    const sendCurrentWorkspace = () => {
       if (session.tree) {
-        const recoveredFromSequence = session.tree.sequence;
-        session.tree = this.broadcast(session, 'tree', {
+        socketSend(socket, {
           ...session.tree,
           recovery: true,
-          recoveredFromSequence
+          recoveredFromSequence: session.tree.sequence
         });
       }
       if (session.latestSnapshot) {
-        const recoveredFromSequence = session.latestSnapshot.sequence;
-        session.latestSnapshot = this.broadcast(session, 'file.snapshot', {
+        socketSend(socket, {
           ...session.latestSnapshot,
           recovery: true,
-          recoveredFromSequence
+          recoveredFromSequence: session.latestSnapshot.sequence
         });
       }
+    };
+
+    if (afterSequence >= current) {
+      sendCurrentWorkspace();
+      return;
+    }
+    const firstReplay = session.replay[0]?.sequence ?? session.nextSequence;
+    const largeGap = current - afterSequence > this.replayLimit || afterSequence + 1 < firstReplay;
+    if (largeGap) {
+      sendCurrentWorkspace();
       this.publishClientCount(session);
       return;
     }
     for (const event of session.replay) {
       if (event.sequence > afterSequence) socketSend(socket, event);
     }
+    sendCurrentWorkspace();
   }
 
   handleBinary(session, socket, data) {
