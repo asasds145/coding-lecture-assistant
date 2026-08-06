@@ -107,6 +107,7 @@ class ClassroomServer {
         sequence: Number(latest.sequence),
         timestamp: latest.created_at
       } : null,
+      latestCodeUnit: null,
       latestCodeVersionId: latest ? Number(latest.id) : null,
       ended: row.status === 'ended',
       deepgram: null,
@@ -394,6 +395,13 @@ class ClassroomServer {
           recoveredFromSequence: session.latestSnapshot.sequence
         });
       }
+      if (session.latestCodeUnit) {
+        socketSend(socket, {
+          ...session.latestCodeUnit,
+          recovery: true,
+          recoveredFromSequence: session.latestCodeUnit.sequence
+        });
+      }
     };
 
     if (afterSequence >= current) {
@@ -461,7 +469,7 @@ class ClassroomServer {
       const result = await this.inspectPythonAst(snapshot.content);
       if (!result || session.ended || generation !== session.parseGeneration) return;
       session.lastParsedContent.set(snapshot.path, snapshot.content);
-      this.broadcast(session, 'code.unit.completed', {
+      session.latestCodeUnit = this.broadcast(session, 'code.unit.completed', {
         path: snapshot.path,
         languageId: snapshot.languageId || 'python',
         content: snapshot.content,

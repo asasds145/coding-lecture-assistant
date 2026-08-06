@@ -245,6 +245,7 @@ test('resume replays a small gap and restores the latest tree plus active snapsh
     type: 'file.snapshot', path: '0:main.py', fileName: 'main.py', languageId: 'python', content: 'value = 1'
   }));
   const originalSnapshot = await first.next('file.snapshot');
+  const originalUnit = await first.next('code.unit.completed');
   for (let index = 0; index < 5; index += 1) {
     instructor.ws.send(JSON.stringify({ type: 'output', data: String(index) }));
   }
@@ -254,10 +255,13 @@ test('resume replays a small gap and restores the latest tree plus active snapsh
   reconnecting.ws.send(JSON.stringify({ type: 'session.resume', afterSequence: 0 }));
   const recoveredTree = await reconnecting.next('tree', (event) => event.recovery === true);
   const recoveredSnapshot = await reconnecting.next('file.snapshot', (event) => event.recovery === true);
+  const recoveredUnit = await reconnecting.next('code.unit.completed', (event) => event.recovery === true);
   assert.equal(recoveredTree.recoveredFromSequence, originalTree.sequence);
   assert.equal(recoveredSnapshot.recoveredFromSequence, originalSnapshot.sequence);
+  assert.equal(recoveredUnit.recoveredFromSequence, originalUnit.sequence);
   assert.equal(recoveredTree.sequence, originalTree.sequence);
   assert.equal(recoveredSnapshot.sequence, originalSnapshot.sequence);
+  assert.equal(recoveredUnit.sequence, originalUnit.sequence);
 
   const currentSequence = Math.max(...reconnecting.history
     .map((event) => event.sequence)
@@ -266,6 +270,7 @@ test('resume replays a small gap and restores the latest tree plus active snapsh
   refreshed.ws.send(JSON.stringify({ type: 'session.resume', afterSequence: currentSequence }));
   assert.equal((await refreshed.next('tree', (event) => event.recovery === true)).sequence, originalTree.sequence);
   assert.equal((await refreshed.next('file.snapshot', (event) => event.recovery === true)).sequence, originalSnapshot.sequence);
+  assert.equal((await refreshed.next('code.unit.completed', (event) => event.recovery === true)).sequence, originalUnit.sequence);
 });
 
 test('thirty students connect and the thirty-first receives an explicit class-full close', async (t) => {
