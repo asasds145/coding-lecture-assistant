@@ -3,7 +3,7 @@
 계층: Concept
 상태: 합의됨
 태그: [기능, 데이터]
-근거: [Source/instructor-reconnect-and-session-lifecycle.md]
+근거: [Source/instructor-reconnect-and-session-lifecycle.md, Source/deepgram_guide.md]
 생성: 2026-08-06
 갱신: 2026-08-06
 ---
@@ -40,6 +40,12 @@
    [[reconnect-permanent-rejection|재연결 정책]]이 만드는 알림 자리에 놓고,
    누르면 설정을 갱신하고 바로 재연결한다. 수업 시작 직전에 벌어지는 일이므로
    강사가 설정 화면을 찾아 들어가게 하면 안 된다.
+
+8/6 STT 명세(`Source/deepgram_guide.md`)는 예시 전반에 날짜 기반 ID
+(`class-20260806-001` — 날짜 + 회차 접미사)를 쓴다 — 방향 1(날짜 기반 자동
+생성 + 같은 날 접미사)과 일치하는 부분 답이다. 전사 저장도 같은 `sessions`
+테이블 구조(status·`last_sequence`)에 얹히므로, 세션 ID 정책이 정해지면 코드
+방송과 전사 기록이 함께 갈린다([[transcript-sequence-recovery|sequence 설계]]).
 
 ## 열린 질문 (팀 합의 필요)
 

@@ -3,7 +3,7 @@
 계층: Topic
 상태: 합의됨
 태그: [아이디어, 기능, AI에이전트, 사용자]
-근거: [Source/ideation-meeting-1-transcript.md, Source/planning-meeting-1-transcript.md, Source/planning-meeting-2-transcript.md, Source/live-code-broadcast_and_ai-assistant.md, Source/Question.md, Source/teacher-hosted-class-server.md, Source/fetch-receiver-binding-failure.md]
+근거: [Source/ideation-meeting-1-transcript.md, Source/planning-meeting-1-transcript.md, Source/planning-meeting-2-transcript.md, Source/live-code-broadcast_and_ai-assistant.md, Source/Question.md, Source/teacher-hosted-class-server.md, Source/fetch-receiver-binding-failure.md, Source/stt-tooling-meeting-transcript.md, Source/explanation-validation-meeting-transcript.md]
 생성: 2026-08-05
 갱신: 2026-08-06
 ---
@@ -44,9 +44,10 @@
 | 코드 방송 (LAN, 읽기 전용) | **SPEC_commit_17 구현물, 첫 리허설(8/6)** | [[live-code-broadcast|Live Code Broadcast]] |
 | AI 설명 패널 | 구현 시작 — 학생 웹 "나만의 설명" 패널 동작 | [[ai-explanation-assistant|AI 설명 도우미]] |
 
-여기에 두 지원 시스템이 붙는다: [[speech-to-text-toolchain|음성 전사]](후보 3안
-공존 + 도입 보류, `모순`)와 [[explanation-validation|설명 검증]](범위 축소 논쟁,
-`모순`).
+여기에 지원 시스템들이 붙는다: [[speech-to-text-toolchain|음성 전사]](8/6
+**Deepgram으로 확정**, 상세 명세 존재), [[explanation-validation|설명 검증]](8/6
+**수업 종료 시 1회 리뷰로 합의**), 그리고 그 리뷰를 다음 수업의 개인화 재료로
+쓰는 [[student-learning-memory|학생 학습 메모리]](`모순` — 저장 위치·호출 경로).
 
 ## 1차 기획 회의의 5대 질문과 현재 답
 
@@ -54,7 +55,7 @@ Trello로 질문을 카테고리화해([[team-process|팀 운영]] 참고) 다�
 각자 분담 조사해 답을 문서로 만들었다.
 
 1. **어떤 기술로 강사의 말을 전사하는가** → [[speech-to-text-toolchain|음성
-   전사]] — 조사 2건이 나왔으나 결정은 보류.
+   전사]] — Deepgram으로 확정됐다(8/6).
 2. **강사의 편집기를 어떻게 송출하는가** → [[live-code-broadcast|방송 계층]] —
    채널은 [[broadcast-transport-choice|WebSocket 통일]]로 합의됐고, 서버는
    [[class-server-hosting|교사 컴퓨터의 프로세스]]로 정해졌다.
@@ -62,8 +63,8 @@ Trello로 질문을 카테고리화해([[team-process|팀 운영]] 참고) 다�
    단위 설명]] — 완성된 문장 또는 작은 블록.
 4. **여러 파일을 오갈 때 맥락 유지** → [[lecture-session-context|수업 세션
    맥락]] — 세션 하나, 타임라인 피드.
-5. **가드레일과 답변 검증** → [[explanation-validation|설명 검증]] — 시점·범위
-   논쟁 중.
+5. **가드레일과 답변 검증** → [[explanation-validation|설명 검증]] — 수업 종료
+   시 1회 리뷰로 합의됐다(8/6).
 
 ## 핵심 개념
 

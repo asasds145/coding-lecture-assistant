@@ -1,0 +1,10 @@
+.gitignore
+.npmignore
+test/**
+scripts/**
+package-lock.json
+*.vsix
+node_modules/@types/**
+node_modules/@vscode/**
+node_modules/typescript/**
+EXTENSION_GUIDE.md

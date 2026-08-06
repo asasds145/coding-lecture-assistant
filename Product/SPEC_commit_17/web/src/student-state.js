@@ -55,6 +55,18 @@ export function persistLastSequence(storage, sessionId, sequence) {
   }
 }
 
+export function reconcileServerSequence(state, event, storage) {
+  if (event?.type !== "session.connected") return false;
+  const currentSequence = Number(event.currentSequence);
+  if (!Number.isSafeInteger(currentSequence) || currentSequence < 0 || state.lastSequence <= currentSequence) {
+    return false;
+  }
+  state.lastSequence = currentSequence;
+  state.processedSequences.clear();
+  persistLastSequence(storage, state.sessionId, currentSequence);
+  return true;
+}
+
 export function createStudentState({ sessionId, storage }) {
   const lastSequence = loadLastSequence(storage, sessionId);
   return {

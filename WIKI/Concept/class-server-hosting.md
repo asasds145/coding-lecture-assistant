@@ -3,7 +3,7 @@
 계층: Concept
 상태: 합의됨
 태그: [기술스택, 운영]
-근거: [Source/teacher-hosted-class-server.md, Source/instructor-reconnect-and-session-lifecycle.md]
+근거: [Source/teacher-hosted-class-server.md, Source/instructor-reconnect-and-session-lifecycle.md, Source/deepgram_guide.md, Source/student-learning-memory-system.md]
 생성: 2026-08-06
 갱신: 2026-08-06
 ---
@@ -12,7 +12,10 @@
 
 SPEC_commit_17이 미해결로 남겼던 "수업 서버가 어디서 도는가"(강사 노트북의 별도
 프로세스 vs 클라우드)에 대한 결정. **수업 서버는 별도 클라우드가 아니라 교사
-컴퓨터에서 실행되는 프로세스다** (김태훈, 8/5, commit `1466619`).
+컴퓨터에서 실행되는 프로세스다** (김태훈, 8/5, commit `1466619`). 8/6 STT
+명세(`Source/deepgram_guide.md`)가 핵심 결정 1번으로 이를 재확인하고 "클라우드
+서버 운영·외부 DB 제외"를 범위에서 명시했다 — 로컬 서버의 책임은 Deepgram
+중계·SQLite 저장·전사 보존 기간 정리까지 늘었다.
 
 ## 결정의 꼴 — 두 안에서 하나씩 취한 절충
 
@@ -39,7 +42,11 @@ SPEC_commit_17이 미해결로 남겼던 "수업 서버가 어디서 도는가"(
   API를 막으면 STT는 불가하고 코드 방송만 생존 — 기존 리스크와 동일.
 - **세션 아카이브는 계속 보류** — 아카이브 요구가 올라오면 클라우드 전환
   신호라는 기존 결정을 유지한다. 이를 위해 수업 서버 코드는 확장 본체와 분리된
-  모듈로 두어 이후 같은 코드를 클라우드로 옮길 수 있게 한다.
+  모듈로 두어 이후 같은 코드를 클라우드로 옮길 수 있게 한다(STT 명세도
+  NFR-STT-008로 같은 모듈 독립성을 요구한다). 클라우드 전환 신호의 두 번째
+  후보가 나타났다: 8/6 학습 메모리 설계의 서버 User Profile(계정·기기 간
+  복구)은 로컬 수업 서버로는 충족되지 않는다 —
+  [[student-learning-memory|학생 학습 메모리]]의 모순 1 참고.
 
 ## 미정으로 남긴 것
 

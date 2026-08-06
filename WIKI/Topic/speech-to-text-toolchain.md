@@ -1,122 +1,92 @@
 ---
-제목: 음성 전사 도구 선택
+제목: 음성 전사 도구 선택 — Deepgram으로 확정
 계층: Topic
-상태: 모순
+상태: 합의됨
 태그: [기술스택, 데이터, 운영]
-근거: [Source/ideation-meeting-1-transcript.md, Source/deepgram-stt-comparison.md, Source/skill.md, Source/planning-meeting-2-transcript.md, Source/planning-meeting-1-transcript.md, Source/teacher-hosted-class-server.md, Source/instructor-reconnect-and-session-lifecycle.md, Source/run-output-panel-collapse.md]
+근거: [Source/ideation-meeting-1-transcript.md, Source/deepgram-stt-comparison.md, Source/skill.md, Source/planning-meeting-2-transcript.md, Source/planning-meeting-1-transcript.md, Source/teacher-hosted-class-server.md, Source/stt-tooling-meeting-transcript.md, Source/deepgram_guide.md, Source/deepgram_ui.md]
 생성: 2026-08-05
 갱신: 2026-08-06
 ---
 
-# 음성 전사 도구 선택
+# 음성 전사 도구 선택 — Deepgram으로 확정
 
 말을 텍스트로 바꾸는 층. [[meeting-transcript-ingestion|회의 전사 수집]](팀 도구)과
 [[live-coding-lecture-assistant|실시간 코딩 강의 보조 AI]](제품)가 이 층을
-공유한다. 아이디어 회의 시점에는 개념 하나였지만, 기획 단계에서 조사 문서 2건과
-회의 토론이 쌓이며 제품의 독립 서브시스템이 됐다.
+공유한다. **후보 3안 공존 + 도입 보류의 `모순`이 해소됐다** — STT 회의(8/6,
+`Source/stt-tooling-meeting-transcript.md`, commit `fdb072f`)가 Deepgram 직결을
+전제로 진행됐고, 회의 중 황희성이 착수한 상세 명세 2건(`Source/deepgram_guide.md`
+commit `500f510`, `Source/deepgram_ui.md` commit `3d2d72b`)이 main에 merge되며
+**Deepgram Nova-3 채택이 Source에서 닫혔다.** 2차 회의의 "MVP 보고 그다음에"
+보류도 이 회의로 사실상 뒤집혔다 — 도입은 확정이고 구현 명세까지 존재한다.
 
-**이 페이지는 `모순` 상태다** — 1차 후보 추천이 갈리고, 도입 여부 자체도
-보류됐다. 8/5 서버 위치 결정이 Deepgram 쪽으로 기울었지만(아래 "새 증거"),
-앞선 두 문서와의 관계가 Source에서 명시적으로 닫히지 않았다.
+단, 비교 문서가 설계했던 실측 비교(CER/WER·코드 용어·지연·비용)는 **실행되지
+않은 채** 수렴으로 종결됐다. 한국어 정확도 검증은 이제 선정 조건이 아니라 실전
+리허설의 몫이다.
 
-## 전사의 목적 — 자막이 아니라 맥락
+## 전사의 목적 — 자막이면서 맥락
 
-1차 기획 회의에서 이지수가 "음성 파일을 어디다 표시할 거냐"고 캐물었을 때
-김태훈의 답: 표시가 목적이 아니라 **코드가 작성될 때 강사가 하는 말을 AI에
-전달해, "이 코드랑 같이 이 말을 하고 있으니 이런 걸 설명하려는 거구나"를 알게
-하는 것**. 발화와 코드를 시점으로 묶는 구조는
-[[transcript-code-linking|전사-코드 연결]]에 정리했다.
+1차 기획 회의의 답은 "표시가 목적이 아니라 AI에게 맥락 전달"이었다. 8/6 회의가
+이를 둘로 정리했다: **자막은 실시간으로 계속 학생에게 방송**하고(코드를 안 치고
+말만 해도 학생 화면이 산다), **AI 설명 호출은 발화를 5초 침묵 기준 청크로 잘라**
+코드와 함께 보낸다. 발화-코드 연결 구조는
+[[transcript-code-linking|전사-코드 연결]]에, 호출 트리거는
+[[ai-explanation-assistant|AI 설명 도우미]]에 있다.
 
-## 요구사항 (제품 쪽)
+## 확정 설계 요약 (deepgram_guide)
 
-실시간 중간 자막(partial) · 자막 확정과 발화 종료의 구분 · 발화-코드 정렬용
-시간 정보 · 코드 용어 힌트(`useEffect`, `Tree-sitter` 같은 단어의 오인식 방지) ·
-50분 수업 연속 세션 · 한국어+영어 혼용 · 강사 전용 마이크(핀/헤드셋 — VAD는
-화자 구분이 아니므로 학생 목소리 혼입은 마이크로 해결).
+- **연결**: 로컬 수업 서버([[class-server-hosting|교사 컴퓨터의 프로세스]])가
+  마이크 오디오를 Deepgram Streaming WebSocket으로 중계. `model=nova-3`,
+  `language=ko`, `interim_results` + `endpointing=800` + `utterance_end_ms=5000`.
+- **확정 규칙**: `is_final=true` 구간을 발화 버퍼에 누적하고, `speech_final` /
+  5초 무음(`UtteranceEnd`) / 교사 수동 확정 / 수업 종료 중 먼저 오는 조건으로
+  하나의 확정 발화를 만든다. 중복 확정 방지 상태기(COLLECTING→FINALIZING→
+  FINALIZED)와 `utteranceId` 유일 저장을 명세했다. 교실 소음에서 무음 감지가
+  늦어질 수 있어 **수동 확정 버튼**이 안전판이다.
+- **저장·방송·복구**: 확정 발화만 SQLite에 저장하고, 저장 성공 후에만 방송한다.
+  재접속 복구는 [[transcript-sequence-recovery|sequence 설계]] 참고.
+- **개인정보**: 원본 음성은 로컬에 저장하지 않는다 —
+  [[audio-no-storage-policy|비저장 정책]] 참고. API 키는 교사 컴퓨터
+  SecretStorage에만, 학생·로그·DB 노출 금지.
+- **장애 격리**: Deepgram이 죽어도 코드 방송·학생 연결·기존 전사 복구는
+  계속 동작해야 한다(지수 백오프 재연결 최대 5회, KeepAlive 4초 간격).
 
-## 모순 — 1차 후보가 세 방향으로 갈린다
+## UI 연동 (deepgram_ui)
 
-- **Deepgram Nova-3** — 김한솔의 비교 문서(`Source/deepgram-stt-comparison.md`,
-  commit `c1843da`·`e84427f`, 8/5). 추천 이유는 한국어 정확도가 아니라 **현재
-  설계와의 맞음새**: 단어별 시간·신뢰도(발화-코드 시점 연결의 근거),
-  `is_final`/`speech_final` 구분(개인 LLM 호출 시점 절약), WebSocket 중계 용이,
-  Keyterm Prompting, 낮은 초기 비용(스트리밍 $0.29/h, $200 크레딧). OpenAI 실시간
-  전사는 "단어별 시간·신뢰도가 없다"는 것이 최대 약점으로 지목됐다.
-- **Azure Speech** — 황희성의 조사 발표(`Source/planning-meeting-2-transcript.md`,
-  commit `a5b60b8`, 8/5): "가장 안전한 게 마이크로소프트 애저 스피치". 클로바
-  스피치는 5분마다 재접속이 필요해 50분 수업에 부적합, OpenAI Realtime은 세션
-  60분 한도라 수업 연장 시 위험하다는 근거.
-- **OpenAI Realtime (gpt-live-transcribe)** — 같은 황희성이 이후 작성한 상세 구현
-  가이드(`Source/skill.md`, commit `066cd8f`, 8/5). 60분 한도를 "45분에 상태 점검,
-  필요 시 세션 교체" 운영 전략으로 해결하는 설계까지 포함해, 사실상 OpenAI 안을
-  실행 가능한 수준으로 구체화했다. WebRTC + 백엔드 임시 토큰(client secret) 인증,
-  server VAD, 노이즈 감소, `keywords`/`prompt` 힌트, delay 설정, 비용 50분당 약
-  $0.85.
+교사 UI: 서버 상태·접속 주소·참가 코드 / API 키 입력(마스킹, 연결 테스트, 재표시
+금지) / 마이크 선택·음량 테스트 / 무음 카운트 표시(`3 / 5초`)와 수동 확정 /
+중간 전사 미리보기 / 확정 자막 목록의 **수정·삭제**(학생 화면·복구 데이터에도
+반영) / 마이크·Deepgram·DB·방송 4개 상태 배지(색만으로 구분 금지). 학생 UI:
+자막 목록(sequence 오름차순, 중복 무시), 재접속 복구 진행 표시. 이벤트 계약
+(`stt.*`, `transcript.*`, `session.*`)과 구현 우선순위 3단계(필수→안정성→편의)가
+명세에 있고, 학생이 보낼 수 없는 이벤트 목록(권한 경계)도 정의됐다.
 
-여기에 **도입 자체의 보류**가 겹친다: 2차 회의 말미에 이지수가 "전사가 꼭
-필요할까"를 제기했고, 김태훈이 "이번 커밋은 미뤄두고 일단 MVP 제작해서 보고
-그다음에"로 정리했다. 즉 현재 상태는 **후보 3안 공존 + 결정 보류**다. 합의는
-사람이 Source에서 한다.
+## 채택 이력 — 세 후보가 어떻게 좁혀졌나
 
-### 새 증거 — 8/5 서버 위치 결정이 Deepgram을 전제로 아키텍처를 그렸다
+- **Deepgram Nova-3** (김한솔 비교 문서, 8/5) — 추천 근거는 한국어 정확도가
+  아니라 설계 맞음새: 단어별 시간·신뢰도, `is_final`/`speech_final` 구분,
+  WebSocket 중계 용이, 낮은 초기 비용.
+- **Azure Speech** (황희성 조사 발표, 8/5) — "가장 안전한" 안. 클로바(5분 재접속
+  한계)·OpenAI(60분 세션 한도) 탈락 근거와 함께.
+- **OpenAI Realtime** (황희성 구현 가이드, 8/5) — 60분 한도를 운영 전략으로
+  푸는 상세 설계까지 갔던 안.
 
-`Source/teacher-hosted-class-server.md`(김태훈, 8/5, commit `1466619`, main
-merge)의 결정 3: "**Deepgram API 키는 교사 컴퓨터에 입력·보관한다.** 교사
-컴퓨터의 수업 서버가 마이크 오디오를 Deepgram으로 중계하고 전사 결과를 학생에게
-방송한다." — 확정 아키텍처에 Deepgram 중계가 포함됐다
-([[class-server-hosting|수업 서버 호스팅]]). 구현물에도 흔적이 있다: 서버 DB에
-`transcripts` 테이블이 있고(리허설 문서), 학생 웹에 자막 패널이 존재한다(실행
-출력 패널 문서).
-
-다만 이 문서는 Azure·OpenAI 후보나 실측 비교(최종 선정 조건), MVP 보류와의
-관계를 언급하지 않는다. **Deepgram 채택이 3안 비교의 종결인지, 도입 시점은
-언제인지는 여전히 Source에서 닫히지 않았다** — 그래서 `모순`을 유지한다.
-
-## 후보 비교 요약 (비교 문서 기준)
-
-| 기준 | Deepgram | OpenAI Live | Google V2 | Azure | faster-whisper |
-| --- | --- | --- | --- | --- | --- |
-| 단어별 시간 | 지원 | 미지원 | 가능 | 가능 | 지원 |
-| 발화 종료 감지 | 세밀 | VAD·수동 | 지원 | 지원 | 직접 구현 |
-| 스트리밍 연결 | WebSocket | WebSocket·WebRTC | gRPC만 | SDK | 로컬 |
-| 외부 음성 전송 | 필요 | 필요 | 필요 | 필요 | **불필요** |
-
-한국어 정확도는 공식 문서만으로 비교 불가 — 자체 평가가 필요하다는 데 문서들이
-일치한다. faster-whisper는 음성을 외부로 못 보내는 환경·장기 운영비 절감용 후속
-후보다.
-
-## 양쪽 문서가 일치하는 합의
-
-- **강사 음성은 1회만 전사한다.** 학생마다 STT 세션을 만들지 않는다 — 전사
-  결과를 서버가 학생 전체에 방송한다. STT 비용이 학생 수에 비례하지 않게 하는
-  구조적 결정.
-- 임시(partial) 자막과 확정 결과를 구분하고, 확정만 영구 저장한다.
-- 개인 LLM 호출은 확정 발화(발화 종료) 시점에만 — 임시 자막마다 호출 금지.
-- 수업 전 마이크 테스트 중에는 세션을 시작하지 않는다(비용).
-- 최종 선정은 같은 강의 녹음으로 CER/WER·코드 용어 인식률·지연 p50/p95·발화 종료
-  정확도·연결 안정성·비용을 실측 비교한 뒤 한다(비교 문서의 실험 설계).
-
-## 운영·개인정보
-
-강사 음성이 외부 API로 나가므로 전사 사실 안내·동의 절차·학생 목소리 혼입 가능성
-안내·전사문 보관 기간·원본 오디오 저장 여부·삭제 정책을 도입 전에 정해야 한다
-(skill.md §21). 연결 두절 구간의 전사 누락 처리(오디오 버퍼·로컬 녹음·사후 파일
-전사)도 실서비스 항목이다.
+8/5 서버 위치 결정이 Deepgram 중계를 아키텍처에 포함하며 기울었고, 8/6 회의와
+명세가 종결했다. 비교 문서가 남긴 유산은 도구 선택보다 구조다: **강사 음성은
+1회만 전사해 서버가 전체에 방송한다**(STT 비용이 학생 수에 비례하지 않게),
+확정만 저장한다, 임시 자막마다 LLM을 호출하지 않는다 — 전부 확정 명세에
+승계됐다. faster-whisper는 음성을 외부로 못 보내는 환경용 후속 후보로 남는다.
 
 ## 회의 전사 도구 (팀 쪽, 아이디어 회의 시점의 기록)
 
-- 역할 분담 원칙: "음성은 Plaud나 클로바, 텍스트는 LLM" (이지수).
-- **Plaud** — 김한솔이 소개한 하드웨어. 버튼 녹음·강조 표시·전사·요약. 유료이고
-  비싸다. 강조 표시는 일반 전사가 합의 지점과 잡담을 같은 무게로 남기는 한계
-  ([[meeting-transcript-ingestion|회의 전사 수집]])와 직결된다.
-- 실제 회의들은 아이폰 녹음기로 처리했다. 2차 기획 회의에서 김한솔이 과거 경험을
-  보탰다: 몇 달 전 일반 음성 인식은 "쓸 만한 수준이 아니었고" 대안이 클로바노트였다.
+역할 분담 원칙 "음성은 Plaud나 클로바, 텍스트는 LLM"(이지수), Plaud 하드웨어
+소개(김한솔), 실제 회의는 아이폰 녹음기 처리 — 이력으로 유지.
+[[meeting-transcript-ingestion|회의 전사 수집]] 참고.
 
 ## 열린 질문
 
-- MVP가 전사 없이 나간다면, AI 설명 품질에서 무엇이 빠지는지 어떻게 측정하는가?
-  (1차 회의의 원래 논거: 코드만으로는 맥락이 부족하다)
-- VAD를 별도 결합할 것인가(황희성 언급), STT 내장 VAD로 충분한가(skill.md는
-  server VAD로 충분하다는 입장)?
-- 마이크가 없는 강의실 세팅에서는 어떻게 하는가 — "쓸 거면 설치하라고 해야지"
-  (김한솔)로 정리됐지만 요구 장비 목록이 문서화되지 않았다.
+- **교실 소음 실측** — Endpointing이 소음에서 침묵을 못 잡을 수 있다는 주의가
+  명세에 있다(§12.7). 실제 교실에서 마이크·무음 기준 검증 필요.
+- Deepgram 측 데이터 처리 — `mip_opt_out` 등 옵션 검토가 도입 전 과제로 남았다.
+- 마이크 장비 요구 목록("쓸 거면 설치하라고 해야지") 문서화는 여전히 안 됐다.
+- 한국어+영어 혼용·코드 용어 인식률은 이제 리허설에서 확인한다 — 실측 비교표
+  없이 채택했으므로, 품질 문제가 나오면 되돌아올 지점이 여기다.
