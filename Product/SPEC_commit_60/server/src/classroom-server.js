@@ -91,6 +91,12 @@ class ClassroomServer {
     const state = {
       id: sessionId,
       instructor: null,
+      // The instructor console is a separate privileged socket that only streams
+      // audio. VS Code extension webviews cannot reach getUserMedia, so mic
+      // capture has to run in a real browser page while the extension keeps the
+      // single `instructor` slot for code broadcasting.
+      console: null,
+      audioOwner: null,
       students: new Set(),
       clients: new Map(),
       pendingRequests: new Map(),
@@ -184,7 +190,7 @@ class ClassroomServer {
     const role = url.searchParams.get('role');
     const sessionId = url.searchParams.get('sessionId');
     const accessCode = url.searchParams.get('accessCode') || url.searchParams.get('code') || '';
-    if (!['instructor', 'student'].includes(role)) return this.rejectUpgrade(socket, 400, 'invalid role');
+    if (!['instructor', 'student', 'console'].includes(role)) return this.rejectUpgrade(socket, 400, 'invalid role');
     if (!sessionId || !/^[A-Za-z0-9_-]{1,128}$/.test(sessionId)) {
       return this.rejectUpgrade(socket, 400, 'invalid sessionId');
     }
@@ -218,6 +224,10 @@ class ClassroomServer {
       socketSend(socket, privateMessage(session.id, 'error', { code: 'INSTRUCTOR_EXISTS', message: 'instructor already connected' }));
       return socket.close(4409, 'instructor exists');
     }
+    if (role === 'console' && session.console && session.console.readyState === WebSocket.OPEN) {
+      socketSend(socket, privateMessage(session.id, 'error', { code: 'CONSOLE_EXISTS', message: 'instructor console already connected' }));
+      return socket.close(4409, 'console exists');
+    }
     if (role === 'student' && session.students.size >= this.maxStudents) {
       socketSend(socket, privateMessage(session.id, 'error', {
         code: 'CLASS_FULL',
@@ -229,6 +239,7 @@ class ClassroomServer {
     const clientId = randomUUID();
     session.clients.set(socket, { role, clientId });
     if (role === 'instructor') session.instructor = socket;
+    else if (role === 'console') session.console = socket;
     else session.students.add(socket);
     socketSend(socket, privateMessage(session.id, 'session.connected', {
       role,
@@ -246,6 +257,14 @@ class ClassroomServer {
         count: session.students.size
       }));
       socketSend(socket, privateMessage(session.id, 'clients', { count: session.students.size }));
+    } else if (role === 'console') {
+      // The console is not a student: it must not change the class headcount.
+      // It only needs enough state to render its status badges.
+      socketSend(socket, privateMessage(session.id, 'console.ready', {
+        count: session.students.size,
+        instructorOnline: !!session.instructor && session.instructor.readyState === WebSocket.OPEN,
+        audioActive: !!session.deepgram
+      }));
     } else {
       // Do not send this newly sequenced event to the joining socket before its
       // session.resume; it will receive the event in replay order.
@@ -257,6 +276,7 @@ class ClassroomServer {
       const message = parseJson(data);
       if (!message) return this.sendError(socket, session.id, 'INVALID_JSON', 'message must be a JSON object');
       if (role === 'instructor') this.handleInstructorMessage(session, socket, message);
+      else if (role === 'console') this.handleConsoleMessage(session, socket, message);
       else this.handleStudentMessage(session, socket, message);
     });
     socket.on('close', () => this.handleSocketClose(session, socket));
@@ -280,10 +300,21 @@ class ClassroomServer {
     }
     if (client?.role === 'instructor' && session.instructor === socket) {
       session.instructor = null;
-      if (session.deepgram) session.deepgram.close();
-      session.deepgram = null;
+      // Tearing the Deepgram stream down with the instructor is deliberate: a
+      // stream left open after the class keeps billing.
+      this.closeAudio(session);
+    }
+    if (client?.role === 'console' && session.console === socket) {
+      session.console = null;
+      if (session.audioOwner === socket) this.closeAudio(session);
     }
     if (client?.role === 'student' && !session.ended) this.publishClientCount(session);
+  }
+
+  closeAudio(session) {
+    if (session.deepgram) session.deepgram.close();
+    session.deepgram = null;
+    session.audioOwner = null;
   }
 
   publishClientCount(session, excludedSocket = null) {
@@ -291,6 +322,7 @@ class ClassroomServer {
     const event = this.createEvent(session, 'clients', { count });
     this.deliverEvent(session, event, null, excludedSocket);
     socketSend(session.instructor, privateMessage(session.id, 'clients', { count }));
+    socketSend(session.console, privateMessage(session.id, 'clients', { count }));
   }
 
   createEvent(session, type, fields = {}) {
@@ -424,10 +456,24 @@ class ClassroomServer {
     sendCurrentWorkspace();
   }
 
+  handleConsoleMessage(session, socket, message) {
+    // The console is trusted for audio only. It must never be able to push code,
+    // run output, or end the class — that authority stays with the extension.
+    if (session.ended) return this.sendError(socket, session.id, 'SESSION_ENDED', 'console events are rejected after session.end');
+    if (message.type === 'audio.start') return this.startAudio(session, socket, message);
+    if (message.type === 'audio.stop') return this.stopAudio(session);
+    return this.sendError(socket, session.id, 'UNSUPPORTED_EVENT', `unsupported console event: ${message.type}`);
+  }
+
   handleBinary(session, socket, data) {
-    if (socket !== session.instructor) return this.sendError(socket, session.id, 'BINARY_FORBIDDEN', 'only instructor may stream audio');
+    if (socket !== session.instructor && socket !== session.console) {
+      return this.sendError(socket, session.id, 'BINARY_FORBIDDEN', 'only the instructor or instructor console may stream audio');
+    }
     if (session.ended) return this.sendError(socket, session.id, 'SESSION_ENDED', 'audio rejected after session.end');
     if (!session.deepgram) return this.sendError(socket, session.id, 'AUDIO_NOT_STARTED', 'send audio.start before binary audio');
+    if (session.audioOwner && socket !== session.audioOwner) {
+      return this.sendError(socket, session.id, 'AUDIO_NOT_OWNER', 'another client owns the audio stream');
+    }
     session.deepgram.sendAudio(data);
   }
 
@@ -439,9 +485,13 @@ class ClassroomServer {
         sessionId: session.id,
         keyterms,
         onTranscript: (transcript) => this.handleTranscript(session, transcript),
-        onError: (error) => this.sendError(session.instructor, session.id, 'DEEPGRAM_ERROR', error.message),
-        onClose: () => { session.deepgram = null; }
+        // Errors go to whoever is actually holding the microphone, not always
+        // the extension — otherwise the console shows a green badge while
+        // Deepgram is failing.
+        onError: (error) => this.sendError(session.audioOwner || session.instructor, session.id, 'DEEPGRAM_ERROR', error.message),
+        onClose: () => { session.deepgram = null; session.audioOwner = null; }
       });
+      session.audioOwner = socket;
       socketSend(socket, privateMessage(session.id, 'audio.started'));
     } catch (error) {
       this.sendError(socket, session.id, 'DEEPGRAM_ERROR', error.message);
@@ -457,6 +507,9 @@ class ClassroomServer {
     if (session.ended) return;
     const type = transcript.is_final ? 'transcript.final' : 'transcript.partial';
     const event = this.broadcast(session, type, transcript);
+    // Mirror to the console so the instructor sees the interim transcript
+    // preview required by stt-layer-spec.md §6.1.
+    socketSend(session.console, event);
     if (event.type === 'transcript.final') {
       this.store.saveFinalTranscript(event, session.latestCodeVersionId);
     }
@@ -492,6 +545,7 @@ class ClassroomServer {
     session.parseGeneration++;
     if (session.deepgram) session.deepgram.finalize();
     const ended = this.broadcast(session, 'session.ended', { endedAt: this.now() });
+    socketSend(session.console, ended);
     session.ended = true;
     this.store.endClass(session.id, ended.timestamp);
     socketSend(socket, privateMessage(session.id, 'session.end.ack', { alreadyEnded: false, sequence: ended.sequence }));

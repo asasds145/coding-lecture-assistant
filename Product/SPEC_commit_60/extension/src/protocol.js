@@ -45,6 +45,34 @@ function buildInstructorUrl(serverUrl, sessionId, accessCode) {
   return url.toString();
 }
 
+// Unlike the viewer URL, this one deliberately keeps a loopback host instead of
+// swapping in the LAN address. getUserMedia only runs in a secure context, and
+// plain http:// on a LAN IP is not one — handing the instructor 10.x.x.x here
+// would reproduce the exact failure this console exists to fix.
+function buildConsoleUrl(serverUrl, sessionId, accessCode) {
+  if (typeof sessionId !== 'string' || !sessionId.trim()) {
+    throw new Error('codingLecture.sessionId must not be empty.');
+  }
+  const url = parseServerUrl(serverUrl);
+  url.protocol = url.protocol === 'wss:' ? 'https:' : 'http:';
+  url.pathname = '/console.html';
+  url.search = '';
+  url.hash = '';
+  url.searchParams.set('sessionId', sessionId.trim());
+  if (accessCode) url.searchParams.set('code', String(accessCode));
+  return url.toString();
+}
+
+function isSecureConsoleOrigin(urlString) {
+  let url;
+  try {
+    url = new URL(urlString);
+  } catch (_) {
+    return false;
+  }
+  return url.protocol === 'https:' || isLoopbackHostname(url.hostname);
+}
+
 function getLanAddress(networkInterfaces = os.networkInterfaces()) {
   const external = [];
   for (const entries of Object.values(networkInterfaces || {})) {
@@ -134,6 +162,8 @@ module.exports = {
   OUTBOUND_TYPES,
   SERVER_FIELDS,
   buildInstructorUrl,
+  buildConsoleUrl,
+  isSecureConsoleOrigin,
   buildViewerUrl,
   normalizeViewerUrl,
   getLanAddress,

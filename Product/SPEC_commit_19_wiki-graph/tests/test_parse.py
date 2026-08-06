@@ -140,23 +140,50 @@ class MiniWikiTest(unittest.TestCase):
 
 
 class RealWikiTest(unittest.TestCase):
-    """명세 §4.1 의 수용 기준 — 실제 WIKI/ 에 의존하는 유일한 테스트."""
+    """명세 §4.1 의 수용 기준 — 실제 WIKI/ 에 의존하는 유일한 테스트.
+
+    수용 기준을 **그때 그 숫자**(노드 37개 …)로 못 박지 않고 위키와 파서 사이의
+    **관계**로 적는다. 위키는 `/wiki-build` 를 돌릴 때마다 커지는데, 상수로 적어
+    두면 파서가 멀쩡해도 위키가 자란 것만으로 빨개진다 — 그런 테스트는 몇 번
+    깨지고 나면 아무도 안 보게 되고, 정작 파서가 깨졌을 때도 그냥 숫자를 고쳐
+    버린다. 대가는 있다: "이 커밋의 위키가 정확히 이 모양이었다"는 스냅샷 증거는
+    포기한다. 그건 커밋된 wiki-graph.html 자체가 대신한다.
+    """
 
     @unittest.skipUnless(_support.REAL_WIKI.is_dir(), "WIKI/ 없음")
-    def test_acceptance_counts(self):
+    def test_acceptance_invariants(self):
         model = parse.parse_wiki(_support.REAL_WIKI)
         nodes = model["nodes"]
-        tiers = {t: sum(1 for n in nodes if n["tier"] == t) for t in parse.TIER_ORDER}
-        statuses = {s: sum(1 for n in nodes if n["status"] == s) for s in parse.STATUS_ORDER}
         by_id = {n["id"]: n for n in nodes}
-        self.assertEqual(len(nodes), 37)
-        self.assertEqual(tiers, {"Domain": 2, "Topic": 11, "Concept": 24})
-        self.assertEqual(statuses, {"합의됨": 18, "검토중": 3, "모순": 3, "폐기": 13})
+
+        # 계층 폴더의 .md 파일은 하나도 빠짐없이 노드가 된다. 파서가 파일을
+        # 조용히 흘리면(프론트매터 파싱 실패 등) 여기서 잡힌다.
+        # rglob 은 parse._tier_pages 와 같은 수집 방식이다 — 지금 계층 폴더는
+        # 평평하지만 하위 폴더가 생겨도 둘이 같이 움직여야 한다.
+        for tier in parse.TIER_ORDER:
+            on_disk = sorted(
+                unicodedata.normalize("NFC", p.stem)
+                for p in (_support.REAL_WIKI / tier).rglob("*.md"))
+            parsed = sorted(n["id"] for n in nodes if n["tier"] == tier)
+            self.assertEqual(parsed, on_disk, tier)
+        self.assertEqual(len(nodes), sum(
+            len(list((_support.REAL_WIKI / t).rglob("*.md"))) for t in parse.TIER_ORDER))
+
+        # 상태·태그는 사전 안의 값만 쓴다(CLAUDE.md 의 동결된 계약).
+        for node in nodes:
+            self.assertIn(node["status"], parse.STATUS_ORDER, node["id"])
+            for tag in node["tags"]:
+                self.assertIn(tag, parse.TAG_VOCAB, node["id"])
+
+        # 위키 자체의 건강 지표 — 린트가 강제하는 것과 같은 두 규칙.
         self.assertEqual(model["broken"], [])
-        self.assertEqual(len(by_id["product-ideas"]["out"]), 15)
-        self.assertEqual(len(by_id["live-coding-lecture-assistant"]["out"]), 14)
         for node in nodes:
             self.assertGreaterEqual(len(node["in"]), 1, node["id"])
+
+        # 허브는 허브다워야 한다. 정확한 개수가 아니라 하한만 본다 — 링크가
+        # 늘어나는 건 정상이고, 급감하면 파서가 링크를 못 읽는다는 뜻이다.
+        self.assertGreaterEqual(len(by_id["product-ideas"]["out"]), 10)
+        self.assertGreaterEqual(len(by_id["live-coding-lecture-assistant"]["out"]), 10)
 
 
 if __name__ == "__main__":

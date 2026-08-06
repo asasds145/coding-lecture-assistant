@@ -4,6 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   buildInstructorUrl,
+  buildConsoleUrl,
+  isSecureConsoleOrigin,
   buildViewerUrl,
   normalizeViewerUrl,
   getLanAddress,
@@ -71,4 +73,30 @@ test('incoming JSON parser rejects malformed and oversized messages', () => {
   assert.equal(parseIncoming('{not json'), null);
   assert.equal(parseIncoming(JSON.stringify({ count: 2 })), null);
   assert.equal(parseIncoming('x'.repeat(20), 10), null);
+});
+
+test('console URL keeps the loopback host that the viewer URL deliberately swaps out', () => {
+  assert.equal(
+    buildConsoleUrl('ws://127.0.0.1:3000', 'class-7', ''),
+    'http://127.0.0.1:3000/console.html?sessionId=class-7'
+  );
+  assert.equal(
+    buildConsoleUrl('http://127.0.0.1:3000', 'class-7', '4321'),
+    'http://127.0.0.1:3000/console.html?sessionId=class-7&code=4321'
+  );
+  assert.equal(
+    buildConsoleUrl('wss://lecture.example', 'class-7', ''),
+    'https://lecture.example/console.html?sessionId=class-7'
+  );
+  assert.throws(() => buildConsoleUrl('ws://127.0.0.1:3000', '  ', ''), /sessionId/);
+});
+
+test('only loopback or https origins can reach getUserMedia', () => {
+  assert.equal(isSecureConsoleOrigin('http://127.0.0.1:3000/console.html'), true);
+  assert.equal(isSecureConsoleOrigin('http://localhost:3000/console.html'), true);
+  assert.equal(isSecureConsoleOrigin('https://lecture.example/console.html'), true);
+  // The LAN address that buildViewerUrl hands to students is exactly the case
+  // that must not be offered to the instructor console.
+  assert.equal(isSecureConsoleOrigin('http://10.10.0.86:3000/console.html'), false);
+  assert.equal(isSecureConsoleOrigin('not a url'), false);
 });

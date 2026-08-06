@@ -16,9 +16,15 @@ test('manifest contributes every instructor command and required setting', () =>
     'codingLecture.unpin',
     'codingLecture.runPython',
     'codingLecture.stopRun',
-    'codingLecture.captureMicrophone',
-    'codingLecture.microphoneTest',
+    'codingLecture.openConsole',
   ]) assert.equal(commands.has(command), true, command);
+
+  // The webview microphone commands are gone on purpose: VS Code blocks
+  // getUserMedia for the vscode-webview:// origin, so shipping them would only
+  // offer the instructor a button that can never work.
+  for (const removed of ['codingLecture.captureMicrophone', 'codingLecture.microphoneTest']) {
+    assert.equal(commands.has(removed), false, removed);
+  }
 
   const settings = manifest.contributes.configuration.properties;
   for (const setting of ['serverUrl', 'sessionId', 'accessCode', 'throttleMs', 'exposeAll', 'pythonCommand', 'keyterms']) {

@@ -3,11 +3,10 @@
 const vscode = require('vscode');
 const path = require('path');
 const { ClassroomClient } = require('./classroomClient');
-const { buildViewerUrl, normalizeViewerUrl } = require('./protocol');
+const { buildConsoleUrl, buildViewerUrl, isSecureConsoleOrigin, normalizeViewerUrl } = require('./protocol');
 const { discoverClassroomServerUrl } = require('./serverDiscovery');
 const { LifecycleGate } = require('./lifecycleGate');
 const { RunManager } = require('./runManager');
-const { MicrophonePanel } = require('./microphonePanel');
 const {
   buildTree,
   parsePath,
@@ -27,7 +26,6 @@ const {
 
 let client = null;
 let runManager = null;
-let microphonePanel = null;
 let statusItem = null;
 let pinItem = null;
 let outputChannel = null;
@@ -46,10 +44,6 @@ const startLifecycle = new LifecycleGate();
 function activate(context) {
   extensionContext = context;
   runManager = new RunManager(null);
-  microphonePanel = new MicrophonePanel(
-    () => client,
-    () => configuration().keyterms
-  );
   outputChannel = vscode.window.createOutputChannel('Coding Lecture');
   statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
   statusItem.command = 'codingLecture.toggle';
@@ -65,7 +59,6 @@ function activate(context) {
     pinItem,
     outputChannel,
     { dispose: () => runManager && runManager.dispose() },
-    { dispose: () => microphonePanel && microphonePanel.dispose() },
     vscode.commands.registerCommand('codingLecture.start', start),
     vscode.commands.registerCommand('codingLecture.stop', stop),
     vscode.commands.registerCommand('codingLecture.toggle', () => client ? stop() : start()),
@@ -74,8 +67,7 @@ function activate(context) {
     vscode.commands.registerCommand('codingLecture.unpin', () => unpin(false)),
     vscode.commands.registerCommand('codingLecture.runPython', runPythonFile),
     vscode.commands.registerCommand('codingLecture.stopRun', stopPythonRun),
-    vscode.commands.registerCommand('codingLecture.captureMicrophone', captureMicrophone),
-    vscode.commands.registerCommand('codingLecture.microphoneTest', testMicrophone),
+    vscode.commands.registerCommand('codingLecture.openConsole', openInstructorConsole),
     vscode.window.onDidChangeActiveTextEditor(() => {
       scheduleSnapshot();
       updateRunnable();
@@ -101,7 +93,6 @@ function deactivate() {
   startLifecycle.cancel();
   clearTimers();
   stopWorkspaceWatch();
-  if (microphonePanel) microphonePanel.dispose();
   if (runManager) runManager.dispose();
   if (client) client.close();
   client = null;
@@ -189,7 +180,6 @@ async function stop() {
   const activeClient = client;
   if (!activeClient) return;
   stopping = true;
-  microphonePanel.stopCapture();
   if (runManager.isRunning()) runManager.kill();
   clearTimers();
   stopWorkspaceWatch();
@@ -607,16 +597,32 @@ async function selectedPythonInterpreter(uri) {
     : null;
 }
 
-function captureMicrophone() {
+// Microphone capture lives in a browser page, not a webview panel: VS Code
+// grants extension webviews neither the `microphone` permissions-policy on the
+// iframe nor Electron's `media` permission for the vscode-webview:// origin, so
+// getUserMedia can never succeed there (microsoft/vscode#250568).
+async function openInstructorConsole() {
   if (!client) {
-    vscode.window.showWarningMessage('먼저 수업 방송을 시작하세요.');
+    vscode.window.showWarningMessage('먼저 수업 방송을 시작하세요. 강사 콘솔은 실행 중인 수업에만 접속합니다.');
     return;
   }
-  microphonePanel.open(false);
-}
-
-function testMicrophone() {
-  microphonePanel.open(true);
+  let consoleUrl;
+  try {
+    consoleUrl = buildConsoleUrl(activeServerUrl || configuration().serverUrl, client.sessionId, client.accessCode);
+  } catch (error) {
+    vscode.window.showErrorMessage(`강사 콘솔 주소를 만들지 못했습니다: ${error && error.message ? error.message : error}`);
+    return;
+  }
+  if (!isSecureConsoleOrigin(consoleUrl)) {
+    const proceed = await vscode.window.showWarningMessage(
+      `수업 서버 주소가 loopback(127.0.0.1)도 HTTPS도 아니어서 브라우저가 마이크를 차단합니다: ${consoleUrl}`,
+      '그래도 열기',
+      '취소'
+    );
+    if (proceed !== '그래도 열기') return;
+  }
+  log(`강사 콘솔 열기: ${consoleUrl}`);
+  await vscode.env.openExternal(vscode.Uri.parse(consoleUrl));
 }
 
 function updateRunnable() {

@@ -318,3 +318,71 @@ test('HTTP access code protects student pages but not health or vendor assets', 
   assert.equal((await fetch(`${base}/session/lesson?code=open-sesame`)).status, 200);
   assert.equal((await fetch(`${base}/vendor/app.js`)).status, 200);
 });
+
+async function waitUntil(predicate, label, timeoutMs = 2_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (predicate()) return;
+    await new Promise((resolveWait) => setTimeout(resolveWait, 5));
+  }
+  throw new Error(`timed out waiting for ${label}`);
+}
+
+test('the instructor console streams audio beside the extension without taking a student slot', async (t) => {
+  const { connect, deepgram } = await makeHarness(t);
+  const instructor = await connect('instructor');
+  await instructor.next('session.ready');
+
+  // The extension holds the single instructor slot; the console is a second
+  // privileged socket, because VS Code webviews cannot reach getUserMedia.
+  const consoleClient = await connect('console');
+  const ready = await consoleClient.next('console.ready');
+  assert.equal(ready.instructorOnline, true);
+  assert.equal(ready.count, 0);
+  assert.equal(ready.audioActive, false);
+
+  // Connecting the console must not inflate the class headcount.
+  await connect('student');
+  assert.equal((await instructor.next('clients', (event) => event.count === 1)).count, 1);
+  assert.equal((await consoleClient.next('clients', (event) => event.count === 1)).count, 1);
+
+  consoleClient.ws.send(JSON.stringify({ type: 'audio.start', mimeType: 'audio/webm', keyterms: ['useEffect'] }));
+  await consoleClient.next('audio.started');
+  assert.equal(deepgram.connectCalls.length, 1);
+  assert.deepEqual(deepgram.connectCalls[0].keyterms, ['useEffect']);
+
+  consoleClient.ws.send(Buffer.from([1, 2, 3]));
+  await waitUntil(() => deepgram.connections[0].audio.length === 1, 'console audio chunk');
+
+  deepgram.emit(0, { is_final: false, transcript: '안녕' });
+  assert.equal((await consoleClient.next('transcript.partial')).transcript, '안녕');
+
+  // Audio authority only. Code, run output, and session.end stay with the extension.
+  consoleClient.ws.send(JSON.stringify({ type: 'file.snapshot', path: '0:x.py', content: 'x = 1' }));
+  assert.equal((await consoleClient.next('error')).code, 'UNSUPPORTED_EVENT');
+  consoleClient.ws.send(JSON.stringify({ type: 'session.end' }));
+  assert.equal((await consoleClient.next('error')).code, 'UNSUPPORTED_EVENT');
+
+  const second = await connect('console');
+  assert.equal((await second.next('error')).code, 'CONSOLE_EXISTS');
+});
+
+test('students may not stream audio and the stream dies with its owner', async (t) => {
+  const { connect, deepgram } = await makeHarness(t);
+  const instructor = await connect('instructor');
+  await instructor.next('session.ready');
+  const consoleClient = await connect('console');
+  await consoleClient.next('console.ready');
+
+  const student = await connect('student');
+  student.ws.send(Buffer.from([9]));
+  assert.equal((await student.next('error')).code, 'BINARY_FORBIDDEN');
+
+  consoleClient.ws.send(JSON.stringify({ type: 'audio.start', mimeType: 'audio/webm' }));
+  await consoleClient.next('audio.started');
+
+  // Losing the console must tear the Deepgram stream down; a stream left open
+  // after the microphone is gone keeps billing.
+  consoleClient.ws.close();
+  await waitUntil(() => deepgram.connections[0].closeCalls === 1, 'deepgram close after console leaves');
+});

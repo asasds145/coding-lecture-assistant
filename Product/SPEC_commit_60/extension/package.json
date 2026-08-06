@@ -2,7 +2,7 @@
   "name": "coding-lecture-instructor",
   "displayName": "Coding Lecture Instructor",
   "description": "Broadcast an instructor's VS Code workspace, Python output, and microphone audio to a separate classroom server.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "coding-lecture",
   "license": "UNLICENSED",
   "engines": {
@@ -53,13 +53,9 @@
         "icon": "$(debug-stop)"
       },
       {
-        "command": "codingLecture.captureMicrophone",
-        "title": "Coding Lecture: Capture Microphone",
+        "command": "codingLecture.openConsole",
+        "title": "Coding Lecture: Open Instructor Console",
         "icon": "$(mic)"
-      },
-      {
-        "command": "codingLecture.microphoneTest",
-        "title": "Coding Lecture: Test Microphone (Local Only)"
       }
     ],
     "menus": {

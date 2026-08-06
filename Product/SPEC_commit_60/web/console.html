@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>강사 콘솔 · 코딩 강의 라이브</title>
+    <link rel="stylesheet" href="/console.css?v=20260806-1">
+    <script type="module" src="/src/instructor-console-app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <strong>강사 콘솔</strong>
+        <span class="muted">세션 <b id="session-label">—</b></span>
+      </div>
+      <div class="counts">접속 학생 <b id="students">0</b>명</div>
+    </header>
+
+    <div id="blocker" class="blocker" hidden>
+      <strong>마이크를 열 수 없습니다</strong>
+      <p id="blocker-text"></p>
+    </div>
+
+    <main>
+      <section class="panel">
+        <h2>상태</h2>
+        <ul class="badges">
+          <li id="badge-mic" class="badge" data-level="idle"><span class="badge-name">마이크</span> <span class="badge-text">대기</span></li>
+          <li id="badge-deepgram" class="badge" data-level="idle"><span class="badge-name">Deepgram</span> <span class="badge-text">대기</span></li>
+          <li id="badge-db" class="badge" data-level="idle"><span class="badge-name">DB</span> <span class="badge-text">대기</span></li>
+          <li id="badge-broadcast" class="badge" data-level="idle"><span class="badge-name">방송</span> <span class="badge-text">대기</span></li>
+        </ul>
+        <p class="hint">학생 접속 주소: <code id="viewer-url">—</code></p>
+      </section>
+
+      <section class="panel">
+        <h2>마이크</h2>
+        <label class="field">
+          <span>입력 장치</span>
+          <select id="device"></select>
+        </label>
+        <label class="field">
+          <span>STT 용어 힌트 <small>(쉼표로 구분)</small></span>
+          <input id="keyterms" type="text" autocomplete="off">
+        </label>
+
+        <div class="meter" role="meter" aria-label="마이크 입력 레벨"><div id="level" class="level"></div></div>
+
+        <div class="actions">
+          <button id="test" type="button" class="ghost">마이크 테스트 (로컬 전용)</button>
+          <button id="capture" type="button" class="primary">캡처 시작</button>
+          <button id="stop" type="button" disabled>정지</button>
+        </div>
+        <p id="status" class="status">대기 중</p>
+        <p class="hint">
+          테스트는 이 페이지 안에서만 레벨을 측정하며 Deepgram 세션을 열지 않습니다.
+          캡처를 시작하면 음성이 수업 서버를 거쳐 Deepgram으로 전달되고, 원본 음성은 저장되지 않습니다.
+        </p>
+      </section>
+
+      <section class="panel">
+        <h2>중간 전사 미리보기</h2>
+        <p id="transcript" class="transcript">—</p>
+      </section>
+    </main>
+  </body>
+</html>
