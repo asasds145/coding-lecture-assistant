@@ -4,6 +4,8 @@ const vscode = require('vscode');
 const path = require('path');
 const { ClassroomClient } = require('./classroomClient');
 const { buildViewerUrl, normalizeViewerUrl } = require('./protocol');
+const { discoverClassroomServerUrl } = require('./serverDiscovery');
+const { LifecycleGate } = require('./lifecycleGate');
 const { RunManager } = require('./runManager');
 const { MicrophonePanel } = require('./microphonePanel');
 const {
@@ -32,11 +34,13 @@ let outputChannel = null;
 let pinnedUri = null;
 let studentCount = 0;
 let readyViewerUrl = '';
+let activeServerUrl = '';
 let throttleTimer = null;
 let treeTimer = null;
 let pendingSnapshot = false;
 let broadcastDisposables = [];
 let stopping = false;
+const startLifecycle = new LifecycleGate();
 
 function activate(context) {
   runManager = new RunManager(null);
@@ -92,12 +96,14 @@ function activate(context) {
 }
 
 function deactivate() {
+  startLifecycle.cancel();
   clearTimers();
   stopWorkspaceWatch();
   if (microphonePanel) microphonePanel.dispose();
   if (runManager) runManager.dispose();
   if (client) client.close();
   client = null;
+  activeServerUrl = '';
 }
 
 function configuration() {
@@ -116,44 +122,53 @@ function configuration() {
   };
 }
 
-async function start() {
+function start() {
   if (client) {
     vscode.window.showInformationMessage('수업 방송이 이미 실행 중입니다.');
-    return;
+    return Promise.resolve();
   }
-  const config = configuration();
-  let classroomClient;
-  try {
-    classroomClient = new ClassroomClient(config);
-    // Force URL validation before mutating extension state.
-    void classroomClient.url;
-  } catch (error) {
-    vscode.window.showErrorMessage(error && error.message ? error.message : String(error));
-    return;
-  }
-  client = classroomClient;
-  runManager.setClient(classroomClient);
-  studentCount = 0;
-  readyViewerUrl = '';
-  stopping = false;
-  bindClient(classroomClient);
-  startWorkspaceWatch();
-  setContext('broadcasting', true);
-  updateRunnable();
-  updatePinItem();
-  pinItem.show();
-  setConnectingStatus('connecting');
-  classroomClient.connect();
-
-  const url = currentViewerUrl();
-  const choice = await vscode.window.showInformationMessage(
-    `수업 연결을 시작했습니다. 학생 주소: ${url}`,
-    '주소 복사'
-  );
-  if (choice === '주소 복사') await vscode.env.clipboard.writeText(url);
+  return startLifecycle.run(async (isCurrent) => {
+    if (!isCurrent() || client) return;
+    let classroomClient;
+    let config;
+    try {
+      config = configuration();
+      const discoveredUrl = await discoverClassroomServerUrl(config.serverUrl);
+      if (!isCurrent() || client) return;
+      activeServerUrl = discoveredUrl || config.serverUrl;
+      config.serverUrl = activeServerUrl;
+      log(discoveredUrl
+        ? `수업 서버 자동 탐색: ${discoveredUrl}`
+        : `수업 서버 자동 탐색 실패, 설정 주소로 연결: ${config.serverUrl}`);
+      classroomClient = new ClassroomClient(config);
+      // Force URL validation before mutating extension state.
+      void classroomClient.url;
+    } catch (error) {
+      if (isCurrent()) showStartError(error);
+      return;
+    }
+    if (!isCurrent() || client) {
+      classroomClient.close();
+      return;
+    }
+    client = classroomClient;
+    runManager.setClient(classroomClient);
+    studentCount = 0;
+    readyViewerUrl = '';
+    stopping = false;
+    bindClient(classroomClient);
+    startWorkspaceWatch();
+    setContext('broadcasting', true);
+    updateRunnable();
+    updatePinItem();
+    pinItem.show();
+    setConnectingStatus('connecting');
+    classroomClient.connect();
+  });
 }
 
 async function stop() {
+  startLifecycle.cancel();
   if (stopping) return;
   const activeClient = client;
   if (!activeClient) return;
@@ -171,6 +186,7 @@ async function stop() {
     runManager.setClient(null);
     studentCount = 0;
     readyViewerUrl = '';
+    activeServerUrl = '';
     pinnedUri = null;
     setContext('broadcasting', false);
     setContext('pinned', false);
@@ -205,16 +221,17 @@ function bindClient(classroomClient) {
   });
   classroomClient.on('session.ready', (message) => {
     if (client !== classroomClient) return;
-    const config = configuration();
+    const firstReady = !readyViewerUrl;
     readyViewerUrl = normalizeViewerUrl(
       message.viewerUrl,
-      config.serverUrl,
-      config.sessionId,
-      config.accessCode
+      activeServerUrl || classroomClient.serverUrl,
+      classroomClient.sessionId,
+      classroomClient.accessCode
     );
     const count = numericClientCount(message);
     if (count !== null) studentCount = count;
     setActiveStatus();
+    if (firstReady) void offerStudentUrl(readyViewerUrl, classroomClient, classroomClient.sessionId);
   });
   classroomClient.on('clients', (message) => {
     if (client !== classroomClient) return;
@@ -411,20 +428,63 @@ function currentViewerUrl() {
   if (readyViewerUrl) return readyViewerUrl;
   const config = configuration();
   try {
-    return buildViewerUrl(config.serverUrl, config.sessionId, config.accessCode);
+    return buildViewerUrl(activeServerUrl || config.serverUrl, config.sessionId, config.accessCode);
   } catch (_) {
-    return config.serverUrl;
+    return activeServerUrl || config.serverUrl;
+  }
+}
+
+function errorMessage(error) {
+  return error && error.message ? error.message : String(error);
+}
+
+function showStartError(error) {
+  try {
+    void Promise.resolve(vscode.window.showErrorMessage(errorMessage(error))).catch((notificationError) => {
+      log(`시작 오류 알림 실패: ${errorMessage(notificationError)}`);
+    });
+  } catch (notificationError) {
+    log(`시작 오류 알림 실패: ${errorMessage(notificationError)}`);
+  }
+}
+
+async function offerStudentUrl(url, originatingClient, originatingSessionId) {
+  try {
+    const choice = await vscode.window.showInformationMessage(
+      `수업 서버에 연결되었습니다. 학생 주소: ${url}`,
+      '주소 복사'
+    );
+    if (choice !== '주소 복사') return;
+    if (
+      client !== originatingClient
+      || originatingClient.sessionId !== originatingSessionId
+      || readyViewerUrl !== url
+    ) {
+      log('만료된 수업의 학생 주소 복사를 건너뛰었습니다.');
+      return;
+    }
+    await vscode.env.clipboard.writeText(url);
+  } catch (error) {
+    log(`학생 주소 알림 또는 복사 실패: ${errorMessage(error)}`);
   }
 }
 
 async function copyStudentUrl() {
   if (!client) {
-    vscode.window.showInformationMessage('먼저 수업 방송을 시작하세요.');
+    try {
+      await vscode.window.showInformationMessage('먼저 수업 방송을 시작하세요.');
+    } catch (error) {
+      log(`학생 주소 알림 실패: ${errorMessage(error)}`);
+    }
     return;
   }
   const url = currentViewerUrl();
-  await vscode.env.clipboard.writeText(url);
-  vscode.window.showInformationMessage(`학생 주소를 복사했습니다: ${url}`);
+  try {
+    await vscode.env.clipboard.writeText(url);
+    await vscode.window.showInformationMessage(`학생 주소를 복사했습니다: ${url}`);
+  } catch (error) {
+    log(`학생 주소 복사 또는 알림 실패: ${errorMessage(error)}`);
+  }
 }
 
 function pinActiveFile() {

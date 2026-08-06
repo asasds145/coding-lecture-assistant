@@ -6,14 +6,14 @@
     <meta name="color-scheme" content="dark">
     <title>코딩 강의 라이브</title>
     <link rel="stylesheet" href="/vendor/theme.css">
-    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/styles.css?v=20260806-2">
     <script src="/vendor/highlight.min.js"></script>
     <script type="module" src="/src/app.js"></script>
   </head>
   <body>
     <header class="topbar">
       <div class="brand-block">
-        <span class="brand-mark" aria-hidden="true">⌁</span>
+        <span class="brand-mark" aria-hidden="true">☰</span>
         <div>
           <strong>코딩 강의 라이브</strong>
           <span id="session-label" class="muted"></span>
@@ -31,12 +31,12 @@
       </div>
     </header>
 
-    <main class="app-grid">
+    <main id="app-grid" class="app-grid">
       <aside class="explorer-panel panel">
         <div class="panel-heading">
           <div>
             <span class="eyebrow">WORKSPACE</span>
-            <h2>파일 탐색기</h2>
+            <h2>Explorer</h2>
           </div>
         </div>
         <div id="file-tree" class="file-tree" aria-label="수업 파일 목록">
@@ -45,7 +45,9 @@
         <div class="explorer-note">수업 코드는 읽기 전용입니다.</div>
       </aside>
 
-      <section class="workspace-panel panel">
+      <div id="explorer-resize" class="panel-resize-handle" role="separator" aria-label="파일 탐색기 너비 조절" aria-orientation="vertical" tabindex="0"></div>
+
+      <section id="workspace-panel" class="workspace-panel panel">
         <div class="code-toolbar">
           <div class="file-identity">
             <span id="active-language" class="language-dot">{ }</span>
@@ -83,22 +85,30 @@
           <div id="caption-partial" class="caption-partial"></div>
         </section>
 
-        <section class="console-panel">
+        <section id="console-panel" class="console-panel collapsed">
           <header>
-            <span>실행 출력</span>
+            <button id="console-toggle" class="console-toggle" type="button" aria-expanded="false" aria-controls="output-console">
+              <span class="console-chevron" aria-hidden="true">›</span>
+              <span>실행 출력</span>
+            </button>
             <span id="run-status" class="muted">대기</span>
           </header>
           <pre id="output-console" aria-live="polite">아직 실행 출력이 없습니다.</pre>
         </section>
       </section>
 
-      <aside class="ai-panel panel">
+      <div id="ai-resize" class="panel-resize-handle" role="separator" aria-label="AI 패널 너비 조절" aria-orientation="vertical" tabindex="0"></div>
+
+      <aside id="ai-panel" class="ai-panel panel" data-theme="dark">
         <div class="panel-heading ai-heading">
           <div>
             <span class="eyebrow">PERSONAL AI</span>
-            <h2>나만의 설명</h2>
+            <h2>AI Assistant</h2>
           </div>
-          <span id="profile-badge" class="profile-badge">초급</span>
+          <div class="ai-heading-actions">
+            <button id="ai-theme-toggle" class="ai-theme-toggle" type="button" aria-pressed="false">Light</button>
+            <span id="profile-badge" class="profile-badge">초급</span>
+          </div>
         </div>
         <div id="ai-notice" class="ai-notice">
           설정에서 자신의 LLM API 키를 넣으면 완성된 코드 블록의 설명이 여기에 쌓입니다.
@@ -199,6 +209,7 @@
         <div class="card-path"></div>
         <div class="card-content streaming"></div>
         <footer>
+          <button class="range-toggle ghost-button hidden" type="button" aria-pressed="false" aria-label="강사 코드 범위 표시">코드 범위</button>
           <button class="expand-card ghost-button" type="button">함수 맥락으로 확장</button>
         </footer>
       </article>

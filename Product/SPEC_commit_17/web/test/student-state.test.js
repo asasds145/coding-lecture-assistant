@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   createStudentState,
   normalizeEvent,
+  reconcileServerSequence,
   reduceStudentEvent,
   sequenceStorageKey,
   shouldAcceptEvent,
@@ -89,6 +90,18 @@ test("recovery events bypass duplicate filtering without decreasing lastSequence
   assert.equal(shouldAcceptEvent(state, { sequence: 20 }, storage), false);
   assert.equal(shouldAcceptEvent(state, { sequence: 21 }, storage), true);
   assert.equal(storage.getItem(sequenceStorageKey("s")), "21");
+});
+
+test("a restarted server resets a stale browser sequence watermark", () => {
+  const storage = new MemoryStorage({ [sequenceStorageKey("s")]: "500" });
+  const state = createStudentState({ sessionId: "s", storage });
+  assert.equal(reconcileServerSequence(state, {
+    type: "session.connected",
+    currentSequence: 40,
+  }, storage), true);
+  assert.equal(state.lastSequence, 40);
+  assert.equal(storage.getItem(sequenceStorageKey("s")), "40");
+  assert.equal(shouldAcceptEvent(state, { type: "file.snapshot", sequence: 41 }, storage), true);
 });
 
 test("recovery advances the contiguous watermark across an intentionally skipped gap", () => {
