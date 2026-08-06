@@ -201,8 +201,18 @@ textarea:focus-visible,
 
 .workspace-panel {
   display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto 28px;
+}
+
+.workspace-panel.console-expanded {
   grid-template-rows: auto auto minmax(0, 1fr) auto minmax(115px, 24vh);
 }
+
+.code-toolbar { grid-row: 1; }
+.follow-banner { grid-row: 2; }
+.code-stage { grid-row: 3; }
+.caption-panel { grid-row: 4; }
+.console-panel { grid-row: 5; }
 
 .code-toolbar {
   min-height: 48px;
@@ -383,6 +393,30 @@ button:disabled { opacity: .42; cursor: not-allowed; }
   color: #b7c0cc;
   font-size: 10px;
 }
+
+.console-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+  color: #b7c0cc;
+  background: transparent;
+  cursor: pointer;
+  font-size: 10px;
+}
+
+.console-chevron {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  transform: rotate(0deg);
+  transition: transform .12s ease;
+}
+
+.console-panel:not(.collapsed) .console-chevron { transform: rotate(90deg); }
+.console-panel.collapsed header { border-bottom-color: transparent; }
+.console-panel.collapsed pre { display: none; }
 .console-panel pre {
   flex: 1;
   min-height: 0;

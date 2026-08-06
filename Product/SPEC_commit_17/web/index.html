@@ -45,7 +45,7 @@
         <div class="explorer-note">수업 코드는 읽기 전용입니다.</div>
       </aside>
 
-      <section class="workspace-panel panel">
+      <section id="workspace-panel" class="workspace-panel panel">
         <div class="code-toolbar">
           <div class="file-identity">
             <span id="active-language" class="language-dot">{ }</span>
@@ -83,9 +83,12 @@
           <div id="caption-partial" class="caption-partial"></div>
         </section>
 
-        <section class="console-panel">
+        <section id="console-panel" class="console-panel collapsed">
           <header>
-            <span>실행 출력</span>
+            <button id="console-toggle" class="console-toggle" type="button" aria-expanded="false" aria-controls="output-console">
+              <span class="console-chevron" aria-hidden="true">›</span>
+              <span>실행 출력</span>
+            </button>
             <span id="run-status" class="muted">대기</span>
           </header>
           <pre id="output-console" aria-live="polite">아직 실행 출력이 없습니다.</pre>

@@ -47,12 +47,15 @@ const elements = {
   returnFollow: byId("return-follow"),
   bannerReturn: byId("banner-return"),
   download: byId("download-file"),
+  workspacePanel: byId("workspace-panel"),
   codeStage: byId("code-stage"),
   studentPane: byId("student-code-pane"),
   studentPaneLabel: byId("student-pane-label"),
   studentCode: byId("student-code"),
   teacherPaneLabel: byId("teacher-pane-label"),
   teacherCode: byId("teacher-code"),
+  consolePanel: byId("console-panel"),
+  consoleToggle: byId("console-toggle"),
   output: byId("output-console"),
   runStatus: byId("run-status"),
   profileBadge: byId("profile-badge"),
@@ -101,6 +104,13 @@ const timeline = [];
 const visitedPaths = new Set();
 const pendingFileRequests = new Map();
 let client;
+let consoleHadOutput = false;
+
+function setConsoleExpanded(expanded) {
+  elements.workspacePanel.classList.toggle("console-expanded", expanded);
+  elements.consolePanel.classList.toggle("collapsed", !expanded);
+  elements.consoleToggle.setAttribute("aria-expanded", String(expanded));
+}
 
 function displayPath(path) {
   return String(path || "").replace(/^\d+:/, "") || "파일 없음";
@@ -321,6 +331,10 @@ function renderCodeLayout() {
 }
 
 function renderOutput() {
+  const hasOutput = state.output.length > 0;
+  if (hasOutput && !consoleHadOutput) setConsoleExpanded(true);
+  if (!hasOutput && consoleHadOutput) setConsoleExpanded(false);
+  consoleHadOutput = hasOutput;
   elements.output.textContent = state.output.length ? state.output.join("") : "아직 실행 출력이 없습니다.";
   elements.runStatus.textContent = state.runActive ? "실행 중" : "대기";
   elements.output.scrollTop = elements.output.scrollHeight;
@@ -551,6 +565,9 @@ elements.followToggle.addEventListener("change", () => {
 elements.returnFollow.addEventListener("click", returnToFollow);
 elements.bannerReturn.addEventListener("click", returnToFollow);
 elements.download.addEventListener("click", downloadShownFile);
+elements.consoleToggle.addEventListener("click", () => {
+  setConsoleExpanded(elements.consolePanel.classList.contains("collapsed"));
+});
 elements.settingsOpen.addEventListener("click", () => {
   populateSettings();
   elements.settingsDialog.showModal();
