@@ -30,3 +30,4 @@ Product/SPEC_commit_17/server/data/
 .env.*
 *.pem
 *.key
+.gstack/
