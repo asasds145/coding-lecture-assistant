@@ -3,9 +3,9 @@
 계층: Concept
 상태: 합의됨
 태그: [데이터, 기술스택]
-근거: [Source/deepgram-stt-comparison.md, Source/skill.md, Source/planning-meeting-1-transcript.md]
+근거: [Source/deepgram-stt-comparison.md, Source/skill.md, Source/planning-meeting-1-transcript.md, Source/stt-tooling-meeting-transcript.md, Source/deepgram_guide.md, Source/deepgram_ui.md]
 생성: 2026-08-05
-갱신: 2026-08-05
+갱신: 2026-08-06
 ---
 
 # 전사-코드 연결 — 발화와 코드를 시점으로 묶는다
@@ -57,9 +57,16 @@
 [[ai-explanation-assistant|AI 설명 도우미]]의 의미 단위 트리거와 비용 통제를
 전사 쪽에서 받쳐준다.
 
-## 열린 질문
+8/6 STT 회의(`Source/stt-tooling-meeting-transcript.md`)가 남은 축을 닫았다:
+설계상 발화와 코드가 이미 섞여 LLM으로 가므로 **강사의 말도 호출 컨텍스트에
+포함**하고, 코드 변경 없이 말만 이어지는 구간은 **침묵 5초를 경계로 발화
+청크를 잘라** 그 단위로 호출한다(분·30초 단위 기계적 절단 대신 말의 단위 —
+황희성 제안). 침묵이 계속되면 호출하지 않는다.
 
-- 학생 화면에 자막을 **표시**하는가. 1차 기획 회의에서는 "선생님의 말을 굳이
-  표시할 필요가 없다"로 기울었지만, 이후 두 문서는 모두 실시간 자막 표시를
-  포함한다. 방향이 바뀐 것으로 보이나 명시적 결정 기록이 없다.
-- 발화가 코드 변경 없이 이어질 때(개념 설명 구간) 무엇과 연결하는가.
+## 해소된 질문 (8/6)
+
+- ~~학생 화면에 자막을 표시하는가~~ — 표시한다. STT 회의가 "말만 해도 학생
+  화면에 자막이 계속 가야 한다"로 정리했고, UI 명세(`Source/deepgram_ui.md`)가
+  학생 자막 화면을 명세했다([[speech-to-text-toolchain|음성 전사]]).
+- ~~발화가 코드 변경 없이 이어질 때 무엇과 연결하는가~~ — 침묵 5초 경계의 발화
+  청크 단위로 호출한다(위 절).

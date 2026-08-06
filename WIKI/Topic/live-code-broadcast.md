@@ -3,7 +3,7 @@
 계층: Topic
 상태: 합의됨
 태그: [기능, 기술스택]
-근거: [Source/live-code-broadcast-implementation-overview.md, Source/live-code-broadcast_and_ai-assistant.md, Source/planning-meeting-2-transcript.md, Source/teacher-hosted-class-server.md, Source/instructor-reconnect-and-session-lifecycle.md, Source/run-output-panel-collapse.md, Source/fetch-receiver-binding-failure.md]
+근거: [Source/live-code-broadcast-implementation-overview.md, Source/live-code-broadcast_and_ai-assistant.md, Source/planning-meeting-2-transcript.md, Source/teacher-hosted-class-server.md, Source/instructor-reconnect-and-session-lifecycle.md, Source/run-output-panel-collapse.md, Source/fetch-receiver-binding-failure.md, Source/deepgram_guide.md, Source/student-web-design-templates.md]
 생성: 2026-08-05
 갱신: 2026-08-06
 ---
@@ -67,6 +67,11 @@ v0.5.1: 작업 폴더 전체 방송(탐색기 트리, 생성·삭제 실시간 �
 SPEC_commit_17 구현물에서는 여기에 세션 수명주기(`Start Class`/`End Class`,
 SQLite 저장), 학생 웹의 자막 패널, 그리고
 [[ai-explanation-assistant|AI 설명 도우미]]의 "나만의 설명" 패널이 더해졌다.
+자막 패널 뒤의 전사 층은 8/6에 Deepgram으로 확정되고 전체 명세가 생겼다
+([[speech-to-text-toolchain|음성 전사]]) — STT 장애가 코드 방송에 영향을 주지
+않아야 한다는 격리 요구가 명세에 박혔다. 학생 웹의 배색·폰트는
+[[design-template-selection|디자인 템플릿 4종 선택제]]로 학생이 고르게 하되,
+리허설을 통과한 3분할 레이아웃은 템플릿과 무관하게 유지하기로 했다.
 
 실행 출력 방송(`runStart`/`output`/`runEnd`)은 방송 기능이면서 동시에
 [[ai-explanation-assistant|AI 설명 도우미]]의 컨텍스트 재료다 — 강사가 방금

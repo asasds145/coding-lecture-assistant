@@ -13,6 +13,8 @@ const { accessCodeMatches, ClassroomStore } = require('./store');
 
 const INSTRUCTOR_EVENTS = new Set(['tree', 'file.snapshot', 'runStart', 'output', 'runEnd']);
 const RESERVED_EVENT_FIELDS = new Set(['type', 'sessionId', 'sequence', 'timestamp']);
+const CLASSROOM_HEALTH_SERVICE = 'coding-lecture-classroom';
+const CLASSROOM_HEALTH_PROTOCOL = 1;
 const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
@@ -105,6 +107,7 @@ class ClassroomServer {
         sequence: Number(latest.sequence),
         timestamp: latest.created_at
       } : null,
+      latestCodeUnit: null,
       latestCodeVersionId: latest ? Number(latest.id) : null,
       ended: row.status === 'ended',
       deepgram: null,
@@ -128,7 +131,12 @@ class ClassroomServer {
   handleHttp(request, response) {
     const url = new URL(request.url, 'http://localhost');
     if (url.pathname === '/health') {
-      return jsonSend(response, 200, { ok: true, sessions: this.sessions.size });
+      return jsonSend(response, 200, {
+        ok: true,
+        service: CLASSROOM_HEALTH_SERVICE,
+        protocol: CLASSROOM_HEALTH_PROTOCOL,
+        sessions: this.sessions.size,
+      });
     }
     if (!['GET', 'HEAD'].includes(request.method)) {
       return jsonSend(response, 405, { error: 'method not allowed' });
@@ -223,7 +231,10 @@ class ClassroomServer {
     if (role === 'instructor') session.instructor = socket;
     else session.students.add(socket);
     socketSend(socket, privateMessage(session.id, 'session.connected', {
-      role, clientId, count: session.students.size
+      role,
+      clientId,
+      count: session.students.size,
+      currentSequence: role === 'student' ? session.nextSequence : session.nextSequence - 1
     }));
     if (role === 'instructor') {
       const host = request.headers.host || `localhost:${this.address()?.port || this.port}`;
@@ -372,32 +383,45 @@ class ClassroomServer {
 
   resumeStudent(session, socket, afterSequence) {
     const current = session.nextSequence - 1;
-    if (afterSequence >= current) return;
-    const firstReplay = session.replay[0]?.sequence ?? session.nextSequence;
-    const largeGap = current - afterSequence > this.replayLimit || afterSequence + 1 < firstReplay;
-    if (largeGap) {
+    const sendCurrentWorkspace = () => {
       if (session.tree) {
-        const recoveredFromSequence = session.tree.sequence;
-        session.tree = this.broadcast(session, 'tree', {
+        socketSend(socket, {
           ...session.tree,
           recovery: true,
-          recoveredFromSequence
+          recoveredFromSequence: session.tree.sequence
         });
       }
       if (session.latestSnapshot) {
-        const recoveredFromSequence = session.latestSnapshot.sequence;
-        session.latestSnapshot = this.broadcast(session, 'file.snapshot', {
+        socketSend(socket, {
           ...session.latestSnapshot,
           recovery: true,
-          recoveredFromSequence
+          recoveredFromSequence: session.latestSnapshot.sequence
         });
       }
+      if (session.latestCodeUnit) {
+        socketSend(socket, {
+          ...session.latestCodeUnit,
+          recovery: true,
+          recoveredFromSequence: session.latestCodeUnit.sequence
+        });
+      }
+    };
+
+    if (afterSequence >= current) {
+      sendCurrentWorkspace();
+      return;
+    }
+    const firstReplay = session.replay[0]?.sequence ?? session.nextSequence;
+    const largeGap = current - afterSequence > this.replayLimit || afterSequence + 1 < firstReplay;
+    if (largeGap) {
+      sendCurrentWorkspace();
       this.publishClientCount(session);
       return;
     }
     for (const event of session.replay) {
       if (event.sequence > afterSequence) socketSend(socket, event);
     }
+    sendCurrentWorkspace();
   }
 
   handleBinary(session, socket, data) {
@@ -448,7 +472,7 @@ class ClassroomServer {
       const result = await this.inspectPythonAst(snapshot.content);
       if (!result || session.ended || generation !== session.parseGeneration) return;
       session.lastParsedContent.set(snapshot.path, snapshot.content);
-      this.broadcast(session, 'code.unit.completed', {
+      session.latestCodeUnit = this.broadcast(session, 'code.unit.completed', {
         path: snapshot.path,
         languageId: snapshot.languageId || 'python',
         content: snapshot.content,

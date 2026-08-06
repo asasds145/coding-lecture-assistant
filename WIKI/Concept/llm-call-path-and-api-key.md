@@ -1,22 +1,24 @@
 ---
-제목: LLM 호출 경로와 API 키 — BYOK로 결정
+제목: LLM 호출 경로와 API 키 — BYOK 결정과 백엔드 중심안의 모순
 계층: Concept
-상태: 합의됨
+상태: 모순
 태그: [기술스택, 리스크, 운영]
-근거: [Source/live-code-broadcast_and_ai-assistant.md, Source/planning-meeting-2-transcript.md, Source/teacher-hosted-class-server.md, Source/fetch-receiver-binding-failure.md]
+근거: [Source/live-code-broadcast_and_ai-assistant.md, Source/planning-meeting-2-transcript.md, Source/teacher-hosted-class-server.md, Source/fetch-receiver-binding-failure.md, Source/student-learning-memory-system.md]
 생성: 2026-08-05
 갱신: 2026-08-06
 ---
 
-# LLM 호출 경로와 API 키 — BYOK로 결정
+# LLM 호출 경로와 API 키 — BYOK 결정과 백엔드 중심안의 모순
 
-설계 문서 §5.1이 **최우선 미결**로 지목했던 결정이 닫혔다. **학생 브라우저가
-학생 자신의 키(BYOK)로 LLM을 직접 호출한다.** SPEC_commit_17이 결정 전제 #3으로
-채택했고, 이후 Source가 이를 확인한다 — 서버 위치 결정 문서(8/5): "학생의 LLM
-호출(BYOK)은 이 결정과 무관하게 기존 결정(전제 #3) 그대로다." 구현도 존재한다:
+설계 문서 §5.1이 **최우선 미결**로 지목했던 결정은 한 번 닫혔었다. **학생
+브라우저가 학생 자신의 키(BYOK)로 LLM을 직접 호출한다.** SPEC_commit_17이 결정
+전제 #3으로 채택했고, 서버 위치 결정 문서(8/5)가 재확인했으며, 구현도 존재한다:
 학생 웹의 LLM 설정에 API 키를 입력하면 코드 블록마다 설명 카드가 생성된다
 (첫 리허설에서 잡은 어댑터 버그는
 [[builtin-method-receiver-binding|수신자 바인딩]] 참고).
+
+**이 페이지는 다시 `모순` 상태다** — 8/6 학습 메모리 설계가 반대 방향의 권장
+구조를 담아 merge됐다. 아래 "모순" 절 참고.
 
 ## 두 축과 결정
 
@@ -46,6 +48,23 @@ tier 캐싱([[personalized-explanation|버킷화]])이 가능하며, 강의실 �
 제안했던 세 번째 꼴(단기 토큰 발급)도 이 결정으로 닫혔다(`build_16_f4e4cf3`
 로그 참고). 어느 쪽이든 AI 코드는 분리 모듈로 두어 나중에 클라우드로 옮길 수
 있게 한다는 방침은 유효하다.
+
+## 모순 — 브라우저 직접(BYOK) ↔ 백엔드 중심 호출
+
+- **BYOK 직접 호출** (2차 기획 회의 합의 →
+  `Source/teacher-hosted-class-server.md` 8/5 재확인, SPEC_commit_17 전제 #3,
+  구현 존재) — 학생 브라우저가 자기 키로 직접 호출한다. 위 결정 경위 그대로.
+- **백엔드 중심 호출** (이지수, 8/6, `Source/student-learning-memory-system.md`,
+  commit `cada88e`) — "가장 안전한 최종 구조"로, 프론트는 현재 코드만 보내고
+  **백엔드가** 로그인 사용자의 학습 프로필을 조회해 컨텍스트를 구성하고 **LLM을
+  호출**해 설명만 반환한다(`/api/llm/explain-code`). 학생이 개발자 도구로
+  프로필·컨텍스트를 조작하는 것을 막으려는 논거다.
+
+백엔드가 호출하면 키가 누구 것인지·비용을 누가 지는지가 되살아난다 — BYOK가
+닫았던 질문들이다. 학습 메모리를 서버가 조립한다는 요구만이라면 "백엔드가
+컨텍스트를 만들고 호출은 여전히 브라우저가 한다"는 절충도 가능하지만, Source에
+그 안은 없다. 합의는 사람이 Source에서 한다
+([[student-learning-memory|학생 학습 메모리]]의 모순 2와 같은 사안).
 
 ## 남은 결정 (설계 문서 §5.1 중 미해소)
 

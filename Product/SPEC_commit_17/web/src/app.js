@@ -1,5 +1,12 @@
 import { renderCode } from "./code-renderer.js";
+import { formatCodeRange, normalizeCodeRange } from "./code-range.js";
+import { consoleExpansionTransition } from "./console-state.js";
 import { ExplanationCoordinator } from "./explanation-coordinator.js";
+import {
+  activeExplanationCard,
+  createExplanationRangeState,
+  reduceExplanationRangeState,
+} from "./explanation-range-state.js";
 import {
   clearApiKey,
   loadApiKey,
@@ -15,6 +22,7 @@ import { createTransitionEntry } from "./session-timeline.js";
 import {
   createStudentState,
   normalizeEvent,
+  reconcileServerSequence,
   reduceStudentEvent,
   saveProfile,
   shouldAcceptEvent,
@@ -22,6 +30,7 @@ import {
 import { StudentWebSocketClient } from "./websocket-client.js";
 
 const byId = (id) => document.getElementById(id);
+const AI_PANEL_THEME_KEY = "codingLecture.aiPanelTheme.v1";
 const route = studentRouteConfig(location.href);
 const sessionId = route.sessionId;
 const accessCode = route.code;
@@ -31,6 +40,9 @@ const credentialStores = { sessionStorageRef: sessionStorage, localStorageRef: l
 let llmSettings = loadLlmSettings(localStorage);
 
 const elements = {
+  appGrid: byId("app-grid"),
+  explorerResize: byId("explorer-resize"),
+  aiResize: byId("ai-resize"),
   sessionLabel: byId("session-label"),
   connection: byId("connection-status"),
   clients: byId("client-count"),
@@ -47,16 +59,21 @@ const elements = {
   returnFollow: byId("return-follow"),
   bannerReturn: byId("banner-return"),
   download: byId("download-file"),
+  workspacePanel: byId("workspace-panel"),
   codeStage: byId("code-stage"),
   studentPane: byId("student-code-pane"),
   studentPaneLabel: byId("student-pane-label"),
   studentCode: byId("student-code"),
   teacherPaneLabel: byId("teacher-pane-label"),
   teacherCode: byId("teacher-code"),
+  consolePanel: byId("console-panel"),
+  consoleToggle: byId("console-toggle"),
   output: byId("output-console"),
   runStatus: byId("run-status"),
   profileBadge: byId("profile-badge"),
   aiNotice: byId("ai-notice"),
+  aiPanel: byId("ai-panel"),
+  aiThemeToggle: byId("ai-theme-toggle"),
   feed: byId("feed"),
   cardTemplate: byId("feed-card-template"),
   questionForm: byId("question-form"),
@@ -101,6 +118,73 @@ const timeline = [];
 const visitedPaths = new Set();
 const pendingFileRequests = new Map();
 let client;
+let consoleHadOutput = false;
+let explanationRangeState = createExplanationRangeState();
+const CARD_INTERACTIVE_SELECTOR = "button, a, input, select, textarea, summary, [contenteditable='true']";
+
+function setAiPanelTheme(theme) {
+  const selected = theme === "light" ? "light" : "dark";
+  elements.aiPanel.dataset.theme = selected;
+  elements.aiThemeToggle.textContent = selected === "light" ? "Dark" : "Light";
+  elements.aiThemeToggle.setAttribute("aria-pressed", String(selected === "light"));
+  localStorage.setItem(AI_PANEL_THEME_KEY, selected);
+}
+
+setAiPanelTheme(localStorage.getItem(AI_PANEL_THEME_KEY));
+
+function setupPanelResize(handle, { property, min, max, direction = 1 }) {
+  const setWidth = (width) => {
+    const clamped = Math.min(max, Math.max(min, width));
+    elements.appGrid.style.setProperty(property, `${clamped}px`);
+    handle.setAttribute("aria-valuenow", String(Math.round(clamped)));
+  };
+
+  handle.setAttribute("aria-valuemin", String(min));
+  handle.setAttribute("aria-valuemax", String(max));
+  handle.addEventListener("pointerdown", (event) => {
+    const startX = event.clientX;
+    const startWidth = Number.parseFloat(getComputedStyle(elements.appGrid).getPropertyValue(property));
+    handle.setPointerCapture(event.pointerId);
+    document.body.classList.add("resizing-panels");
+
+    const move = (moveEvent) => setWidth(startWidth + ((moveEvent.clientX - startX) * direction));
+    const end = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+      document.body.classList.remove("resizing-panels");
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+  });
+
+  handle.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const current = Number.parseFloat(getComputedStyle(elements.appGrid).getPropertyValue(property));
+    const delta = event.key === "ArrowRight" ? 10 : -10;
+    setWidth(current + (delta * direction));
+  });
+}
+
+setupPanelResize(elements.explorerResize, {
+  property: "--explorer-width",
+  min: 220,
+  max: 400,
+});
+setupPanelResize(elements.aiResize, {
+  property: "--ai-width",
+  min: 300,
+  max: 480,
+  direction: -1,
+});
+
+function setConsoleExpanded(expanded) {
+  elements.workspacePanel.classList.toggle("console-expanded", expanded);
+  elements.consolePanel.classList.toggle("collapsed", !expanded);
+  elements.consoleToggle.setAttribute("aria-expanded", String(expanded));
+}
 
 function displayPath(path) {
   return String(path || "").replace(/^\d+:/, "") || "파일 없음";
@@ -127,16 +211,129 @@ function setAiNotice(message, kind = "info") {
   elements.aiNotice.classList.remove("hidden");
 }
 
+function cardUnit(card) {
+  return cardMetadata.get(card)?.unit ?? null;
+}
+
+function isRangeCard(card) {
+  const unit = cardUnit(card);
+  return unit?.path === state.teacherPath
+    && Boolean(normalizeCodeRange(unit?.range ?? unit?.changeRange));
+}
+
+function configureRangeCard(card) {
+  const selectable = isRangeCard(card);
+  const rangeToggle = card.querySelector(".range-toggle");
+  rangeToggle.classList.toggle("hidden", !selectable);
+  rangeToggle.setAttribute("aria-pressed", "false");
+  if (!selectable) {
+    explanationRangeState = reduceExplanationRangeState(explanationRangeState, {
+      type: "invalidate",
+      card,
+    });
+  }
+}
+
+function applyExplanationRange(unit) {
+  elements.teacherCode.querySelector(".ai-explanation-bracket")?.remove();
+  const lines = [...elements.teacherCode.querySelectorAll(".code-line")];
+  if (!unit || unit.path !== state.teacherPath) return;
+  const range = normalizeCodeRange(unit.range ?? unit.changeRange, lines.length);
+  if (!range) return;
+  const firstLine = lines[range.startLine - 1];
+  const firstRect = firstLine.getBoundingClientRect();
+  const rootRect = elements.teacherCode.getBoundingClientRect();
+  const lineHeight = Number.parseFloat(getComputedStyle(elements.teacherCode).lineHeight) || firstRect.height;
+  const leading = Math.max(0, lineHeight - firstRect.height);
+  const bracket = document.createElement("span");
+  bracket.className = "ai-explanation-bracket";
+  bracket.setAttribute("aria-hidden", "true");
+  bracket.dataset.explanationLabel = `${range.startLine}–${range.endLine}행`;
+  bracket.style.top = `${firstRect.top - rootRect.top - leading / 2}px`;
+  bracket.style.height = `${(range.endLine - range.startLine + 1) * lineHeight}px`;
+  elements.teacherCode.appendChild(bracket);
+}
+
+function scrollExplanationRangeIntoView(unit) {
+  const lines = [...elements.teacherCode.querySelectorAll(".code-line")];
+  if (!unit || unit.path !== state.teacherPath) return;
+  const range = normalizeCodeRange(unit.range ?? unit.changeRange, lines.length);
+  const scroller = elements.teacherCode.closest("pre");
+  if (!range || !scroller) return;
+
+  const firstRect = lines[range.startLine - 1].getBoundingClientRect();
+  const lastRect = lines[range.endLine - 1].getBoundingClientRect();
+  const scrollerRect = scroller.getBoundingClientRect();
+  const rangeTop = firstRect.top - scrollerRect.top + scroller.scrollTop;
+  const rangeHeight = lastRect.bottom - firstRect.top;
+  const targetTop = rangeTop - (scroller.clientHeight - rangeHeight) / 2;
+  scroller.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+}
+
+function refreshExplanationRange() {
+  document.querySelectorAll(".explanation-card").forEach((card) => {
+    configureRangeCard(card);
+    card.classList.remove("range-selected");
+    card.querySelector(".range-toggle")?.setAttribute("aria-pressed", "false");
+  });
+  const selectedCard = explanationRangeState.selected;
+  const activeCard = activeExplanationCard(explanationRangeState);
+  if (selectedCard && isRangeCard(selectedCard)) {
+    selectedCard.classList.add("range-selected");
+    selectedCard.querySelector(".range-toggle")?.setAttribute("aria-pressed", "true");
+  }
+  applyExplanationRange(activeCard ? cardUnit(activeCard) : null);
+}
+
+function activateRangeCard(card, scrollToRange = false) {
+  explanationRangeState = reduceExplanationRangeState(explanationRangeState, {
+    type: "activate",
+    card,
+    selectable: isRangeCard(card),
+  });
+  refreshExplanationRange();
+  if (scrollToRange && explanationRangeState.selected === card) {
+    scrollExplanationRangeIntoView(cardUnit(card));
+  }
+}
+
+function isInteractiveCardDescendant(event, card) {
+  return event.target !== card && Boolean(event.target.closest?.(CARD_INTERACTIVE_SELECTOR));
+}
+
+function clearSelectionForRangeLessCard(card) {
+  if (isRangeCard(card)) return;
+  explanationRangeState = reduceExplanationRangeState(explanationRangeState, {
+    type: "activate",
+    card,
+    selectable: false,
+  });
+  refreshExplanationRange();
+}
+
 function createCard(unit, scope = "block", options = {}) {
   const card = elements.cardTemplate.content.firstElementChild.cloneNode(true);
   const scopeNames = { block: "블록 설명", function: "함수 맥락", file: "파일 · 프로젝트", question: "추가 질문" };
   card.querySelector(".scope-label").textContent = options.title || scopeNames[scope] || "설명";
   card.querySelector("time").textContent = timeLabel();
-  card.querySelector(".card-path").textContent = options.pathLabel || displayPath(unit?.path || state.teacherPath);
+  card.querySelector(".card-path").textContent = options.pathLabel || formatCodeRange(unit || { path: state.teacherPath });
   const expandButton = card.querySelector(".expand-card");
+  const rangeToggle = card.querySelector(".range-toggle");
   if (scope === "question") expandButton.classList.add("hidden");
-  expandButton.addEventListener("click", () => expandCard(card));
+  expandButton.addEventListener("click", () => {
+    clearSelectionForRangeLessCard(card);
+    void expandCard(card);
+  });
   cardMetadata.set(card, { unit, scope, content: "" });
+  configureRangeCard(card);
+  rangeToggle.addEventListener("click", (event) => {
+    event.stopPropagation();
+    activateRangeCard(card, true);
+  });
+  card.addEventListener("click", (event) => {
+    if (isInteractiveCardDescendant(event, card)) return;
+    activateRangeCard(card, true);
+  });
   elements.feed.appendChild(card);
   elements.aiNotice.classList.add("hidden");
   scrollFeed();
@@ -175,9 +372,12 @@ const explanationCoordinator = new ExplanationCoordinator({
     const metadata = cardMetadata.get(card);
     if (metadata) Object.assign(metadata, { unit, scope, content: "" });
     card.querySelector(".scope-label").textContent = "블록 설명";
+    card.querySelector(".card-path").textContent = formatCodeRange(unit);
     const expandButton = card.querySelector(".expand-card");
     expandButton.textContent = "함수 맥락으로 확장";
     expandButton.disabled = false;
+    configureRangeCard(card);
+    refreshExplanationRange();
     updateCard(card, "", true);
   },
   onToken: (card, _token, content) => updateCard(card, content, true),
@@ -306,6 +506,7 @@ function renderCodeLayout() {
     currentLine: state.currentLine,
     teacherSelection: state.teacherSelection,
   });
+  refreshExplanationRange();
 
   if (split) {
     elements.studentPaneLabel.textContent = displayPath(state.viewedPath);
@@ -321,6 +522,10 @@ function renderCodeLayout() {
 }
 
 function renderOutput() {
+  const hasOutput = state.output.length > 0;
+  const expansion = consoleExpansionTransition(consoleHadOutput, hasOutput);
+  if (expansion !== null) setConsoleExpanded(expansion);
+  consoleHadOutput = hasOutput;
   elements.output.textContent = state.output.length ? state.output.join("") : "아직 실행 출력이 없습니다.";
   elements.runStatus.textContent = state.runActive ? "실행 중" : "대기";
   elements.output.scrollTop = elements.output.scrollHeight;
@@ -385,6 +590,7 @@ function handleEvent(raw) {
   const event = normalizeEvent(raw);
   if (!event?.type) return;
   if (event.sessionId && event.sessionId !== sessionId) return;
+  reconcileServerSequence(state, event, localStorage);
   if (!shouldAcceptEvent(state, event, localStorage)) return;
   const outcome = reduceStudentEvent(state, event);
 
@@ -551,9 +757,15 @@ elements.followToggle.addEventListener("change", () => {
 elements.returnFollow.addEventListener("click", returnToFollow);
 elements.bannerReturn.addEventListener("click", returnToFollow);
 elements.download.addEventListener("click", downloadShownFile);
+elements.consoleToggle.addEventListener("click", () => {
+  setConsoleExpanded(elements.consolePanel.classList.contains("collapsed"));
+});
 elements.settingsOpen.addEventListener("click", () => {
   populateSettings();
   elements.settingsDialog.showModal();
+});
+elements.aiThemeToggle.addEventListener("click", () => {
+  setAiPanelTheme(elements.aiPanel.dataset.theme === "light" ? "dark" : "light");
 });
 elements.settingsSave.addEventListener("click", saveSettings);
 elements.clearKey.addEventListener("click", () => {
@@ -568,6 +780,11 @@ elements.timelineOpen.addEventListener("click", () => {
 elements.timelineClose.addEventListener("click", () => elements.timelineDialog.close());
 elements.closingDismiss.addEventListener("click", () => elements.closingDialog.close());
 elements.questionForm.addEventListener("submit", askQuestion);
+document.addEventListener("click", (event) => {
+  if (event.target.closest?.(".explanation-card")) return;
+  explanationRangeState = reduceExplanationRangeState(explanationRangeState, { type: "clear" });
+  refreshExplanationRange();
+});
 
 client = new StudentWebSocketClient({
   baseUrl: location.origin,
