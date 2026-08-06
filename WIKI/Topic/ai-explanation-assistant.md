@@ -3,7 +3,7 @@
 계층: Topic
 상태: 합의됨
 태그: [기능, AI에이전트, 사용자]
-근거: [Source/live-code-broadcast_and_ai-assistant.md, Source/planning-meeting-1-transcript.md, Source/planning-meeting-2-transcript.md, Source/code-unit.md, Source/fetch-receiver-binding-failure.md]
+근거: [Source/live-code-broadcast_and_ai-assistant.md, Source/planning-meeting-1-transcript.md, Source/planning-meeting-2-transcript.md, Source/code-unit.md, Source/fetch-receiver-binding-failure.md, Source/stt-tooling-meeting-transcript.md, Source/session-end-review-llm-system.md, Source/student-learning-memory-system.md, Source/student-web-design-templates.md]
 생성: 2026-08-05
 갱신: 2026-08-06
 ---
@@ -41,6 +41,14 @@ SPEC_commit_17 구현물의 학생 웹에 "나만의 설명" 패널이 동작하
 [[code-block-level-explanation|코드 블록 단위 설명]]이 정한다 — 완성된 문장 또는
 작은 블록, 미완성 코드는 대기.
 
+8/6 STT 회의가 트리거를 한 축 넓혔다. 설계상 발화와 코드가 이미 섞여 LLM으로
+가므로("이미 섞인 데이터를 통해서 왔다 갔다 하는 거니까" — 김한솔) **강사의
+말도 컨텍스트에 포함하는 것이 맞다**고 정리됐고, 코드 변경 없이 말만 이어질
+때는 **침묵 5초를 경계로 발화를 청크로 잘라** 호출한다. 침묵이 계속되면(말도
+코드도 없음) 호출하지 않는다 — 5초마다 호출한다는 뜻이 아니다. 이 5초 기준은
+자막 확정 기준과 같은 값으로 수렴했다([[speech-to-text-toolchain|음성 전사]],
+[[transcript-code-linking|전사-코드 연결]]).
+
 ## 프롬프트 컨텍스트 계층
 
 프롬프트는 **학생 브라우저에서** 조립한다. 호출 경로도 학생 브라우저 직접 +
@@ -58,6 +66,11 @@ BYOK로 결정됐다([[llm-call-path-and-api-key|LLM 호출 경로와 API 키]] 
 프로젝트 지도가 파일 전환 문제를 풀고(`utils.py`만 봐도 `main.py`가 import하는
 헬퍼임을 안다), 롤링 요약이 토큰 제곱 증가를 막는다. 수업 서사를 하나의 피드로
 유지하는 구조는 [[lecture-session-context|수업 세션 맥락]]에 있다.
+
+첫 계층인 학생 프로필은 [[student-learning-memory|학생 학습 메모리]]가
+확장한다 — 자가 신고 대신 이전 수업 리뷰에서 자동 축적한 메모리(학습한 개념·
+반복된 오해·선호 설명 방식)를 내부 컨텍스트로 주입하는 설계다. 단 그 저장
+위치(서버 동기화 여부)와 호출 경로(백엔드 중심안)는 `모순` 상태다.
 
 ## 실행 출력을 컨텍스트로
 
@@ -90,14 +103,21 @@ BYOK 결정으로 알고 감수하는 리스크가 됐다. 실제 구현의 실�
 
 ## 검증과의 관계
 
-AI는 언젠가 반드시 틀린 설명을 내보낸다. 검증 시스템의 설계와 "언제 검증하는가"
-논쟁은 [[explanation-validation|설명 검증]]에 있다. 브라우저 직접 호출 구조에서는
-강사가 무엇이 나갔는지 볼 수도 고칠 수도 없다는 점이 호출 경로 결정과 얽힌다.
+AI는 언젠가 반드시 틀린 설명을 내보낸다. "언제 검증하는가" 논쟁은 **수업 종료
+시 1회 리뷰로 합의됐다**([[explanation-validation|설명 검증]], 8/6). 실시간
+설명은 검증 없이 나가는 대신 화면에 **"AI 실시간 설명 · 검증 전"** 상태를
+명시하고, 종료 후 검증 리뷰가 "검증 완료"로 구분된다. 수업 중 나간 설명은 종료
+리뷰의 검증 대상 데이터로 서버에 기록된다. 브라우저 직접 호출 구조에서 강사가
+실시간으로 개입할 수 없다는 제약은 그대로다.
 
 ## 미결 (Source에 명시된 것)
 
-- ~~호출 경로와 API 키~~ — BYOK로 결정됐다([[llm-call-path-and-api-key|상세]])
-- 프로필을 무엇으로 채우는가 — 자가 신고? 진단 퀴즈? 질문 이력?
+- ~~호출 경로와 API 키~~ — BYOK로 결정됐다가, 학습 메모리 설계의 백엔드
+  중심안과 충돌해 `모순`으로 되돌아왔다([[llm-call-path-and-api-key|상세]])
+- ~~프로필을 무엇으로 채우는가~~ — 수업 리뷰 기반 자동 축적안이 나왔다
+  ([[student-learning-memory|학생 학습 메모리]], 저장 위치는 `모순`)
+- AI 패널 개별 라이트 토글과 전역 디자인 템플릿의 역할 겹침 —
+  [[design-template-selection|디자인 템플릿]]의 미결 1
 - 이미 설명된 코드를 수정하면 기존 설명 갱신인가 새 항목인가
 - 30명 동시 질문의 비용 상한·속도 제한·부적절 질문 필터
 - 모델 선택 — 지연이 허용되므로 더 강하고 느린 모델 가능

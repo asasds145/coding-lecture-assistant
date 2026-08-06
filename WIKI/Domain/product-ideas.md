@@ -3,7 +3,7 @@
 계층: Domain
 상태: 합의됨
 태그: [아이디어, 강남구]
-근거: [Source/ideation-meeting-1-transcript.md, Source/planning-meeting-1-transcript.md, Source/planning-meeting-2-transcript.md, Source/teacher-hosted-class-server.md, Source/fetch-receiver-binding-failure.md]
+근거: [Source/ideation-meeting-1-transcript.md, Source/planning-meeting-1-transcript.md, Source/planning-meeting-2-transcript.md, Source/teacher-hosted-class-server.md, Source/fetch-receiver-binding-failure.md, Source/stt-tooling-meeting-transcript.md, Source/explanation-validation-meeting-transcript.md]
 생성: 2026-08-05
 갱신: 2026-08-06
 ---
@@ -24,9 +24,12 @@
   SPEC_commit_17 구현물로 발전, 첫 리허설(8/6)을 거쳤다.
 - [[ai-explanation-assistant|AI 설명 도우미]] — AI 패널 계층. 학생 웹 "나만의
   설명" 패널로 구현이 시작됐다.
-- [[speech-to-text-toolchain|음성 전사 도구 선택]] — 강사 발화 층. 후보 3안 공존,
-  도입 보류 (`모순`).
-- [[explanation-validation|설명 검증]] — 검증 층. 시점·범위 논쟁 중 (`모순`).
+- [[speech-to-text-toolchain|음성 전사 도구 선택]] — 강사 발화 층. Deepgram으로
+  확정, 상세 명세 존재 (8/6).
+- [[explanation-validation|설명 검증]] — 검증 층. 수업 종료 시 1회 리뷰로 합의
+  (8/6).
+- [[student-learning-memory|학생 학습 메모리]] — 리뷰를 다음 수업 개인화로 잇는
+  층 (`모순` — 프로필 저장 위치·LLM 호출 경로).
 
 ## 폐기된 후보 넷 (이력)
 

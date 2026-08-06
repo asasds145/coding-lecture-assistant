@@ -3,9 +3,9 @@
 계층: Concept
 상태: 합의됨
 태그: [사용자, AI에이전트, 기능]
-근거: [Source/planning-meeting-1-transcript.md, Source/planning-meeting-2-transcript.md, Source/live-code-broadcast_and_ai-assistant.md]
+근거: [Source/planning-meeting-1-transcript.md, Source/planning-meeting-2-transcript.md, Source/live-code-broadcast_and_ai-assistant.md, Source/student-learning-memory-system.md]
 생성: 2026-08-05
-갱신: 2026-08-05
+갱신: 2026-08-06
 ---
 
 # 개인화된 설명 — 제품의 궁극 목표
@@ -29,10 +29,15 @@
 
 - 학생이 사용 전에 자기 수준·선호를 입력한다(자가 신고). 2차 회의: "유저 프로필에
   본인의 숙련도를 세팅해 놓자."
-- 저장은 브라우저 `localStorage`, 계정 없음. 서버로 올리지 않는다.
+- 저장은 브라우저 `localStorage`, 계정 없음. 서버로 올리지 않는다 — 였으나,
+  8/6 학습 메모리 설계가 서버 동기화(계정 전제)를 담아 이 전제에 `모순`이
+  생겼다([[student-learning-memory|학생 학습 메모리]]의 모순 1).
 - 프로필은 [[ai-explanation-assistant|AI 설명 도우미]] 프롬프트의 첫 계층이자,
   [[explanation-validation|수준 적합성 검증]]의 기준값이다.
-- 무엇으로 채울지(자가 신고만인가, 진단 퀴즈인가, 질문 이력 추정인가)는 미결.
+- ~~무엇으로 채울지는 미결~~ — 답이 나왔다: 수업 종료 리뷰에서 학습한 개념·
+  반복된 오해·선호 설명 방식을 **자동 축적**한다
+  ([[student-learning-memory|학생 학습 메모리]]). 자가 신고는 첫 프로필의
+  출발값 역할로 남는다.
 
 ## 의도된 부작용
 
