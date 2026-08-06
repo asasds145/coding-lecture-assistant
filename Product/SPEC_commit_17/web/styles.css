@@ -348,7 +348,7 @@ button:disabled { opacity: .42; cursor: not-allowed; }
   cursor: text;
 }
 
-.code-line { position: relative; display: block; min-height: 1.65em; padding-right: 132px; }
+.code-line { display: inline; min-height: 1.65em; }
 .line-code:empty::after { content: " "; }
 .code-line::before {
   content: attr(data-line);
@@ -364,16 +364,26 @@ button:disabled { opacity: .42; cursor: not-allowed; }
 .code-line.current::before { color: var(--accent); }
 .teacher-selection { border-radius: 2px; background: rgba(121, 168, 255, .32); color: inherit; }
 
-.code-line.ai-explanation-range {
-  background: rgba(121, 168, 255, .07);
-  box-shadow: inset -2px 0 rgba(121, 168, 255, .72);
+#teacher-code {
+  position: relative;
+  padding-right: 132px;
 }
 
-.code-line.ai-explanation-range-start::after {
+#teacher-code .ai-explanation-bracket {
+  position: absolute;
+  right: 12px;
+  width: 10px;
+  border: 2px solid rgba(121, 168, 255, .78);
+  border-left: 0;
+  pointer-events: none;
+}
+
+#teacher-code .ai-explanation-bracket::after {
   content: attr(data-explanation-label);
   position: absolute;
-  top: 2px;
-  right: 10px;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
   color: var(--blue);
   font: 9px/1.4 var(--mono);
   white-space: nowrap;
@@ -492,7 +502,7 @@ button:disabled { opacity: .42; cursor: not-allowed; }
 .card-content { color: #d6dee8; font-size: 12px; line-height: 1.65; white-space: pre-wrap; }
 .card-content.streaming::after { content: "▌"; color: var(--accent); animation: blink .8s infinite; }
 .card-content.error { color: var(--danger); }
-.explanation-card footer { display: flex; justify-content: flex-end; margin-top: 10px; }
+.explanation-card footer { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
 
 @keyframes blink { 50% { opacity: 0; } }
 

@@ -1,6 +1,12 @@
 import { renderCode } from "./code-renderer.js";
 import { formatCodeRange, normalizeCodeRange } from "./code-range.js";
+import { consoleExpansionTransition } from "./console-state.js";
 import { ExplanationCoordinator } from "./explanation-coordinator.js";
+import {
+  activeExplanationCard,
+  createExplanationRangeState,
+  reduceExplanationRangeState,
+} from "./explanation-range-state.js";
 import {
   clearApiKey,
   loadApiKey,
@@ -106,8 +112,8 @@ const visitedPaths = new Set();
 const pendingFileRequests = new Map();
 let client;
 let consoleHadOutput = false;
-let hoveredExplanationCard = null;
-let selectedExplanationCard = null;
+let explanationRangeState = createExplanationRangeState();
+const CARD_INTERACTIVE_SELECTOR = "button, a, input, select, textarea, summary, [contenteditable='true']";
 
 function setConsoleExpanded(expanded) {
   elements.workspacePanel.classList.toggle("console-expanded", expanded);
@@ -144,31 +150,81 @@ function cardUnit(card) {
   return cardMetadata.get(card)?.unit ?? null;
 }
 
+function isRangeCard(card) {
+  const unit = cardUnit(card);
+  return unit?.path === state.teacherPath
+    && Boolean(normalizeCodeRange(unit?.range ?? unit?.changeRange));
+}
+
+function configureRangeCard(card) {
+  const selectable = isRangeCard(card);
+  const rangeToggle = card.querySelector(".range-toggle");
+  rangeToggle.classList.toggle("hidden", !selectable);
+  rangeToggle.setAttribute("aria-pressed", "false");
+  if (!selectable) {
+    explanationRangeState = reduceExplanationRangeState(explanationRangeState, {
+      type: "invalidate",
+      card,
+    });
+  }
+}
+
 function applyExplanationRange(unit) {
+  elements.teacherCode.querySelector(".ai-explanation-bracket")?.remove();
   const lines = [...elements.teacherCode.querySelectorAll(".code-line")];
-  lines.forEach((line) => {
-    line.classList.remove("ai-explanation-range", "ai-explanation-range-start");
-    line.removeAttribute("data-explanation-label");
-  });
   if (!unit || unit.path !== state.teacherPath) return;
   const range = normalizeCodeRange(unit.range ?? unit.changeRange, lines.length);
   if (!range) return;
-  lines.forEach((line, index) => {
-    const lineNumber = index + 1;
-    if (lineNumber < range.startLine || lineNumber > range.endLine) return;
-    line.classList.add("ai-explanation-range");
-    if (lineNumber === range.startLine) {
-      line.classList.add("ai-explanation-range-start");
-      line.dataset.explanationLabel = `AI 설명 범위 ${range.startLine}–${range.endLine}`;
-    }
-  });
+  const firstLine = lines[range.startLine - 1];
+  const firstRect = firstLine.getBoundingClientRect();
+  const rootRect = elements.teacherCode.getBoundingClientRect();
+  const lineHeight = Number.parseFloat(getComputedStyle(elements.teacherCode).lineHeight) || firstRect.height;
+  const leading = Math.max(0, lineHeight - firstRect.height);
+  const bracket = document.createElement("span");
+  bracket.className = "ai-explanation-bracket";
+  bracket.setAttribute("aria-hidden", "true");
+  bracket.dataset.explanationLabel = `${range.startLine}–${range.endLine}행`;
+  bracket.style.top = `${firstRect.top - rootRect.top - leading / 2}px`;
+  bracket.style.height = `${(range.endLine - range.startLine + 1) * lineHeight}px`;
+  elements.teacherCode.appendChild(bracket);
 }
 
 function refreshExplanationRange() {
-  document.querySelectorAll(".explanation-card.range-selected").forEach((card) => card.classList.remove("range-selected"));
-  const activeCard = hoveredExplanationCard || selectedExplanationCard;
-  if (selectedExplanationCard) selectedExplanationCard.classList.add("range-selected");
+  document.querySelectorAll(".explanation-card").forEach((card) => {
+    configureRangeCard(card);
+    card.classList.remove("range-selected");
+    card.querySelector(".range-toggle")?.setAttribute("aria-pressed", "false");
+  });
+  const selectedCard = explanationRangeState.selected;
+  const activeCard = activeExplanationCard(explanationRangeState);
+  if (selectedCard && isRangeCard(selectedCard)) {
+    selectedCard.classList.add("range-selected");
+    selectedCard.querySelector(".range-toggle")?.setAttribute("aria-pressed", "true");
+  }
   applyExplanationRange(activeCard ? cardUnit(activeCard) : null);
+}
+
+function activateRangeCard(card) {
+  explanationRangeState = reduceExplanationRangeState(explanationRangeState, {
+    type: "activate",
+    card,
+    selectable: isRangeCard(card),
+  });
+  refreshExplanationRange();
+}
+
+function isInteractiveCardDescendant(event, card) {
+  return event.target !== card && Boolean(event.target.closest?.(CARD_INTERACTIVE_SELECTOR));
+}
+
+function clearSelectionForRangeLessCard(card) {
+  if (isRangeCard(card)) return;
+  explanationRangeState = reduceExplanationRangeState(explanationRangeState, {
+    type: "activate",
+    card,
+    selectable: false,
+  });
+  refreshExplanationRange();
 }
 
 function createCard(unit, scope = "block", options = {}) {
@@ -176,26 +232,32 @@ function createCard(unit, scope = "block", options = {}) {
   const scopeNames = { block: "블록 설명", function: "함수 맥락", file: "파일 · 프로젝트", question: "추가 질문" };
   card.querySelector(".scope-label").textContent = options.title || scopeNames[scope] || "설명";
   card.querySelector("time").textContent = timeLabel();
-  const unitRange = normalizeCodeRange(unit?.range ?? unit?.changeRange);
   card.querySelector(".card-path").textContent = options.pathLabel || formatCodeRange(unit || { path: state.teacherPath });
   const expandButton = card.querySelector(".expand-card");
+  const rangeToggle = card.querySelector(".range-toggle");
   if (scope === "question") expandButton.classList.add("hidden");
-  expandButton.addEventListener("click", () => expandCard(card));
+  expandButton.addEventListener("click", () => {
+    clearSelectionForRangeLessCard(card);
+    void expandCard(card);
+  });
   cardMetadata.set(card, { unit, scope, content: "" });
-  if (unitRange) {
-    card.addEventListener("pointerenter", () => {
-      hoveredExplanationCard = card;
-      refreshExplanationRange();
-    });
-    card.addEventListener("pointerleave", () => {
-      if (hoveredExplanationCard === card) hoveredExplanationCard = null;
-      refreshExplanationRange();
-    });
-    card.addEventListener("click", () => {
-      selectedExplanationCard = selectedExplanationCard === card ? null : card;
-      refreshExplanationRange();
-    });
-  }
+  configureRangeCard(card);
+  rangeToggle.addEventListener("click", (event) => {
+    event.stopPropagation();
+    activateRangeCard(card);
+  });
+  card.addEventListener("pointerenter", () => {
+    explanationRangeState = reduceExplanationRangeState(explanationRangeState, { type: "enter", card });
+    refreshExplanationRange();
+  });
+  card.addEventListener("pointerleave", () => {
+    explanationRangeState = reduceExplanationRangeState(explanationRangeState, { type: "leave", card });
+    refreshExplanationRange();
+  });
+  card.addEventListener("click", (event) => {
+    if (isInteractiveCardDescendant(event, card)) return;
+    activateRangeCard(card);
+  });
   elements.feed.appendChild(card);
   elements.aiNotice.classList.add("hidden");
   scrollFeed();
@@ -238,6 +300,8 @@ const explanationCoordinator = new ExplanationCoordinator({
     const expandButton = card.querySelector(".expand-card");
     expandButton.textContent = "함수 맥락으로 확장";
     expandButton.disabled = false;
+    configureRangeCard(card);
+    refreshExplanationRange();
     updateCard(card, "", true);
   },
   onToken: (card, _token, content) => updateCard(card, content, true),
@@ -383,8 +447,8 @@ function renderCodeLayout() {
 
 function renderOutput() {
   const hasOutput = state.output.length > 0;
-  if (hasOutput && !consoleHadOutput) setConsoleExpanded(true);
-  if (!hasOutput && consoleHadOutput) setConsoleExpanded(false);
+  const expansion = consoleExpansionTransition(consoleHadOutput, hasOutput);
+  if (expansion !== null) setConsoleExpanded(expansion);
   consoleHadOutput = hasOutput;
   elements.output.textContent = state.output.length ? state.output.join("") : "아직 실행 출력이 없습니다.";
   elements.runStatus.textContent = state.runActive ? "실행 중" : "대기";
@@ -638,7 +702,7 @@ elements.closingDismiss.addEventListener("click", () => elements.closingDialog.c
 elements.questionForm.addEventListener("submit", askQuestion);
 document.addEventListener("click", (event) => {
   if (event.target.closest?.(".explanation-card")) return;
-  selectedExplanationCard = null;
+  explanationRangeState = reduceExplanationRangeState(explanationRangeState, { type: "clear" });
   refreshExplanationRange();
 });
 

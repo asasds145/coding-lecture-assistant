@@ -13,6 +13,8 @@ const { accessCodeMatches, ClassroomStore } = require('./store');
 
 const INSTRUCTOR_EVENTS = new Set(['tree', 'file.snapshot', 'runStart', 'output', 'runEnd']);
 const RESERVED_EVENT_FIELDS = new Set(['type', 'sessionId', 'sequence', 'timestamp']);
+const CLASSROOM_HEALTH_SERVICE = 'coding-lecture-classroom';
+const CLASSROOM_HEALTH_PROTOCOL = 1;
 const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
@@ -128,7 +130,12 @@ class ClassroomServer {
   handleHttp(request, response) {
     const url = new URL(request.url, 'http://localhost');
     if (url.pathname === '/health') {
-      return jsonSend(response, 200, { ok: true, sessions: this.sessions.size });
+      return jsonSend(response, 200, {
+        ok: true,
+        service: CLASSROOM_HEALTH_SERVICE,
+        protocol: CLASSROOM_HEALTH_PROTOCOL,
+        sessions: this.sessions.size,
+      });
     }
     if (!['GET', 'HEAD'].includes(request.method)) {
       return jsonSend(response, 405, { error: 'method not allowed' });

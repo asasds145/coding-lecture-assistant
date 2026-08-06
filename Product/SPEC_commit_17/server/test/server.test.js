@@ -290,7 +290,14 @@ test('HTTP access code protects student pages but not health or vendor assets', 
   t.after(() => rmSync(webRoot, { recursive: true, force: true }));
   const { address } = await makeHarness(t, { webRoot, classroomAccessCode: 'open-sesame' });
   const base = `http://127.0.0.1:${address.port}`;
-  assert.equal((await fetch(`${base}/health`)).status, 200);
+  const healthResponse = await fetch(`${base}/health`);
+  assert.equal(healthResponse.status, 200);
+  assert.deepEqual(await healthResponse.json(), {
+    ok: true,
+    service: 'coding-lecture-classroom',
+    protocol: 1,
+    sessions: 0,
+  });
   assert.equal((await fetch(`${base}/`)).status, 401);
   assert.equal((await fetch(`${base}/?code=open-sesame`)).status, 200);
   assert.equal((await fetch(`${base}/session/lesson?code=open-sesame`)).status, 200);

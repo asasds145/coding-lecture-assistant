@@ -34,12 +34,26 @@ test('student transport is WebSocket-only and API credentials stay local', () =>
 });
 
 test('AI cards expose code ranges and the teacher pane has range marker styles', () => {
+  const html = read('web/index.html');
   const app = read('web/src/app.js');
   const css = read('web/styles.css');
+  const codeLineRule = css.match(/\.code-line\s*\{([^}]*)\}/)?.[1] || '';
   assert.match(app, /formatCodeRange/);
-  assert.match(app, /ai-explanation-range/);
+  assert.match(app, /ai-explanation-bracket/);
+  assert.doesNotMatch(app, /ai-explanation-range/);
   assert.match(app, /pointerenter/);
   assert.match(app, /pointerleave/);
-  assert.match(css, /\.code-line\.ai-explanation-range/);
+  assert.match(html, /class="range-toggle ghost-button hidden" type="button" aria-pressed="false"/);
+  assert.match(app, /rangeToggle\.addEventListener\("click"/);
+  assert.match(app, /aria-pressed/);
+  assert.match(app, /CARD_INTERACTIVE_SELECTOR/);
+  assert.match(app, /clearSelectionForRangeLessCard\(card\)/);
+  assert.doesNotMatch(app, /card\.setAttribute\("role", "button"\)/);
+  assert.match(codeLineRule, /display:\s*inline/);
+  assert.doesNotMatch(codeLineRule, /padding-right/);
+  assert.match(css, /#teacher-code\s*\{[^}]*position:\s*relative[^}]*padding-right:/);
+  assert.match(css, /#teacher-code \.ai-explanation-bracket\s*\{[^}]*position:\s*absolute/);
+  assert.doesNotMatch(css, /#teacher-code \.code-line\.ai-explanation-range/);
+  assert.match(app, /getBoundingClientRect/);
   assert.match(css, /data-explanation-label/);
 });
