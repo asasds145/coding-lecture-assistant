@@ -265,14 +265,6 @@ function createCard(unit, scope = "block", options = {}) {
     event.stopPropagation();
     activateRangeCard(card, true);
   });
-  card.addEventListener("pointerenter", () => {
-    explanationRangeState = reduceExplanationRangeState(explanationRangeState, { type: "enter", card });
-    refreshExplanationRange();
-  });
-  card.addEventListener("pointerleave", () => {
-    explanationRangeState = reduceExplanationRangeState(explanationRangeState, { type: "leave", card });
-    refreshExplanationRange();
-  });
   card.addEventListener("click", (event) => {
     if (isInteractiveCardDescendant(event, card)) return;
     activateRangeCard(card, true);

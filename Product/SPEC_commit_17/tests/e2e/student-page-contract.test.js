@@ -41,8 +41,8 @@ test('AI cards expose code ranges and the teacher pane has range marker styles',
   assert.match(app, /formatCodeRange/);
   assert.match(app, /ai-explanation-bracket/);
   assert.doesNotMatch(app, /ai-explanation-range/);
-  assert.match(app, /pointerenter/);
-  assert.match(app, /pointerleave/);
+  assert.doesNotMatch(app, /pointerenter/);
+  assert.doesNotMatch(app, /pointerleave/);
   assert.match(html, /class="range-toggle ghost-button hidden" type="button" aria-pressed="false"/);
   assert.match(app, /rangeToggle\.addEventListener\("click"/);
   assert.match(app, /aria-pressed/);
