@@ -1032,6 +1032,20 @@ textarea:focus-visible,
   background: #333;
   font-size: 13px;
 }
+.form-stack .checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.45;
+}
+.form-stack .checkbox-row input[type="checkbox"] {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
 .help-copy,
 .warning-copy { font-size: 12px; }
 .timeline-list li { border-color: var(--line-strong); }
